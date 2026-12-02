@@ -22,6 +22,15 @@
     var body = data.body;
     if (typeof body === "string") body = [body];
     if (!Array.isArray(body)) body = [];
+    var tags = [];
+    if (Array.isArray(data.tags)) {
+      data.tags.forEach(function (t) {
+        if (typeof t === "string") {
+          var tag = t.trim();
+          if (tag) tags.push(tag);
+        }
+      });
+    }
     return {
       id: id,
       title: data.title || "",
@@ -29,6 +38,7 @@
       summary: data.summary || "",
       body: body,
       imageUrl: data.imageUrl || "",
+      tags: tags,
       createdAt: toDate(data.createdAt)
     };
   }

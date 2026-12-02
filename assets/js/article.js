@@ -67,6 +67,17 @@
     var dateEl = document.getElementById("article-date");
     if (dateEl) dateEl.textContent = formatRelative(article.createdAt) + " · " + formatDate(article.createdAt);
 
+    var tagsEl = document.getElementById("article-tags");
+    if (tagsEl) {
+      if (article.tags && article.tags.length) {
+        tagsEl.innerHTML = article.tags.map(function (t) {
+          return '<span class="tag-chip">' + esc(t) + "</span>";
+        }).join("");
+      } else {
+        tagsEl.innerHTML = "";
+      }
+    }
+
     var imgWrap = document.getElementById("article-image");
     if (imgWrap) {
       if (article.imageUrl) {

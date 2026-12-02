@@ -1,10 +1,11 @@
 /* ============================================================
-   অ্যাডমিন পাতা — খবর প্রকাশ করা
+   অ্যাডমিন পাতা — খবর প্রকাশ, এডিট ও ডিলিট করা
    ------------------------------------------------------------
    - Google সাইন-ইন (Firebase Auth) আবশ্যক।
    - শুধু ADMIN_EMAILS তালিকার ইমেইলগুলোই খবর পোস্ট করতে পারে।
    - Firebase কনফিগার না থাকলে ফরমের বদলে স্পষ্ট নোটিশ
      দেখানো হয়, নীরবে ব্যর্থ হয় না।
+   - প্রকাশিত খবরের তালিকা থেকে এডিট/ডিলিট করা যায়।
    ============================================================ */
 (function () {
   "use strict";
@@ -25,6 +26,37 @@
   function hide(id) {
     var el = document.getElementById(id);
     if (el) el.hidden = true;
+  }
+
+  /* কমা দিয়ে আলাদা করা ট্যাগ লেখা থেকে সর্বোচ্চ ১০টি আলাদা ট্যাগ বানায়। */
+  function parseTags(str) {
+    var seen = {};
+    var tags = [];
+    String(str || "").split(",").forEach(function (part) {
+      var tag = part.trim();
+      if (tag && !seen[tag]) {
+        seen[tag] = true;
+        tags.push(tag);
+      }
+    });
+    return tags.slice(0, 10);
+  }
+
+  function toDate(value) {
+    if (!value) return new Date(0);
+    if (typeof value.toDate === "function") return value.toDate();
+    var d = new Date(value);
+    return isNaN(d.getTime()) ? new Date(0) : d;
+  }
+
+  function formatListDate(value) {
+    var d = toDate(value);
+    if (!d || d.getTime() === 0) return "";
+    try {
+      return d.toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric" });
+    } catch (e) {
+      return d.toISOString().slice(0, 10);
+    }
   }
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -60,6 +92,12 @@
     var auth = firebase.auth();
     var db = firebase.firestore();
 
+    /* এডিট অবস্থা: খালি থাকলে নতুন খবর, আইডি থাকলে ওই খবর আপডেট হবে। */
+    var editingId = "";
+    var form = document.getElementById("post-form");
+    var submitBtn = document.getElementById("submit-btn");
+    var cancelBtn = document.getElementById("cancel-edit");
+
     /* ক্যাটাগরি ড্রপডাউন ভরুন। */
     var catSelect = document.getElementById("f-category");
     if (catSelect) {
@@ -68,6 +106,111 @@
         opt.value = cat;
         opt.textContent = cat;
         catSelect.appendChild(opt);
+      });
+    }
+
+    function exitEditMode() {
+      editingId = "";
+      if (form) form.reset();
+      if (submitBtn) submitBtn.textContent = "প্রকাশ করুন";
+      if (cancelBtn) cancelBtn.hidden = true;
+    }
+
+    function startEdit(article) {
+      editingId = article.id;
+      var titleEl = document.getElementById("f-title");
+      if (titleEl) titleEl.value = article.title || "";
+      if (catSelect) catSelect.value = article.category || "";
+      var summaryEl = document.getElementById("f-summary");
+      if (summaryEl) summaryEl.value = article.summary || "";
+      var bodyEl = document.getElementById("f-body");
+      if (bodyEl) bodyEl.value = (article.body || []).join("\n\n");
+      var imageEl = document.getElementById("f-image");
+      if (imageEl) imageEl.value = article.imageUrl || "";
+      var tagsEl = document.getElementById("f-tags");
+      if (tagsEl) tagsEl.value = (article.tags || []).join(", ");
+      if (submitBtn) submitBtn.textContent = "আপডেট করুন";
+      if (cancelBtn) cancelBtn.hidden = false;
+      var status = document.getElementById("form-status");
+      if (status) status.textContent = "";
+      if (form) form.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    /* প্রকাশিত খবরের তালিকা — এডিট ও ডিলিট বোতামসহ। */
+    function loadArticleList() {
+      var listEl = document.getElementById("article-list");
+      var listStatus = document.getElementById("list-status");
+      if (!listEl) return;
+      if (listStatus) listStatus.textContent = "খবর লোড হচ্ছে...";
+      db.collection("articles").get().then(function (snap) {
+        var articles = [];
+        snap.forEach(function (doc) {
+          var data = doc.data() || {};
+          var body = data.body;
+          if (typeof body === "string") body = [body];
+          if (!Array.isArray(body)) body = [];
+          var tags = [];
+          if (Array.isArray(data.tags)) {
+            data.tags.forEach(function (t) {
+              if (typeof t === "string" && t.trim()) tags.push(t.trim());
+            });
+          }
+          articles.push({
+            id: doc.id,
+            title: data.title || "",
+            category: data.category || "",
+            summary: data.summary || "",
+            body: body,
+            imageUrl: data.imageUrl || "",
+            tags: tags,
+            createdAt: data.createdAt
+          });
+        });
+        /* নতুন খবর আগে — ক্লায়েন্ট-পক্ষে সাজানো।
+           orderBy() ব্যবহার করা হয়নি, কারণ তা composite index চায়। */
+        articles.sort(function (a, b) {
+          return toDate(b.createdAt).getTime() - toDate(a.createdAt).getTime();
+        });
+        if (!articles.length) {
+          listEl.innerHTML = "";
+          if (listStatus) listStatus.textContent = "এখনো কোনো খবর প্রকাশ হয়নি।";
+          return;
+        }
+        if (listStatus) listStatus.textContent = "";
+        listEl.innerHTML = articles.map(function (a) {
+          var dateText = formatListDate(a.createdAt);
+          return (
+            '<div class="manage-row">' +
+            '<div class="manage-info"><strong>' + esc(a.title) + "</strong>" +
+            '<span class="manage-meta">' + esc(a.category) + (dateText ? " · " + esc(dateText) : "") + "</span></div>" +
+            '<div class="manage-actions">' +
+            '<button type="button" class="btn-small" data-edit="' + esc(a.id) + '">এডিট</button>' +
+            '<button type="button" class="btn-small btn-danger" data-delete="' + esc(a.id) + '">ডিলিট</button>' +
+            "</div></div>"
+          );
+        }).join("");
+        listEl.querySelectorAll("[data-edit]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-edit");
+            var found = null;
+            articles.forEach(function (a) { if (a.id === id) found = a; });
+            if (found) startEdit(found);
+          });
+        });
+        listEl.querySelectorAll("[data-delete]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-delete");
+            if (!window.confirm("এই খবরটি মুছে ফেলতে চান?")) return;
+            db.collection("articles").doc(id).delete().then(function () {
+              if (editingId === id) exitEditMode();
+              loadArticleList();
+            }).catch(function (err) {
+              if (listStatus) listStatus.textContent = "মুছে ফেলা যায়নি: " + (err && err.message ? err.message : "অজানা ত্রুটি");
+            });
+          });
+        });
+      }).catch(function (err) {
+        if (listStatus) listStatus.textContent = "খবরের তালিকা লোড করা যায়নি: " + (err && err.message ? err.message : "অজানা ত্রুটি");
       });
     }
 
@@ -92,6 +235,7 @@
       hide("denied");
       hide("post-section");
       if (!user) {
+        exitEditMode();
         show("auth-section");
         if (userInfo) userInfo.textContent = "";
         return;
@@ -101,13 +245,18 @@
       if (userInfo) userInfo.textContent = "সাইন-ইন করা আছে: " + user.email;
       if (allowed) {
         show("post-section");
+        loadArticleList();
       } else {
+        exitEditMode();
         show("denied");
       }
     });
 
-    /* খবর প্রকাশের ফরম। */
-    var form = document.getElementById("post-form");
+    if (cancelBtn) {
+      cancelBtn.addEventListener("click", function () { exitEditMode(); });
+    }
+
+    /* খবর প্রকাশ / আপডেটের ফরম। */
     if (form) {
       form.addEventListener("submit", async function (e) {
         e.preventDefault();
@@ -117,12 +266,36 @@
         var summary = document.getElementById("f-summary").value.trim();
         var bodyText = document.getElementById("f-body").value.trim();
         var imageUrl = document.getElementById("f-image").value.trim();
+        var tagsEl = document.getElementById("f-tags");
+        var tags = parseTags(tagsEl ? tagsEl.value : "");
 
         if (!title || !category || !summary || !bodyText) {
           if (status) status.textContent = "শিরোনাম, ক্যাটাগরি, সারাংশ ও পুরো লেখা — সবগুলো ঘর পূরণ করুন।";
           return;
         }
         var body = bodyText.split(/\n\s*\n/).map(function (p) { return p.trim(); }).filter(Boolean);
+
+        /* এডিট অবস্থা — আগের খবর আপডেট করুন, createdAt/published ছোঁয়া হবে না। */
+        if (editingId) {
+          if (status) status.textContent = "আপডেট করা হচ্ছে...";
+          try {
+            await db.collection("articles").doc(editingId).update({
+              title: title,
+              category: category,
+              summary: summary,
+              body: body,
+              imageUrl: imageUrl,
+              tags: tags
+            });
+            exitEditMode();
+            if (status) status.textContent = "খবরটি আপডেট হয়েছে।";
+            loadArticleList();
+          } catch (err) {
+            if (status) status.textContent = "আপডেট করা যায়নি: " + (err && err.message ? err.message : "অজানা ত্রুটি") + " — Firestore নিয়ম (rules) পরীক্ষা করুন।";
+          }
+          return;
+        }
+
         if (status) status.textContent = "প্রকাশ করা হচ্ছে...";
         try {
           await db.collection("articles").add({
@@ -131,11 +304,13 @@
             summary: summary,
             body: body,
             imageUrl: imageUrl,
+            tags: tags,
             createdAt: firebase.firestore.FieldValue.serverTimestamp(),
             published: true
           });
           if (status) status.textContent = "খবরটি প্রকাশ হয়েছে। হোমপেজে দেখতে পাতাটি রিফ্রেশ করুন।";
           form.reset();
+          loadArticleList();
         } catch (err) {
           if (status) status.textContent = "প্রকাশ করা যায়নি: " + (err && err.message ? err.message : "অজানা ত্রুটি") + " — Firestore নিয়ম (rules) পরীক্ষা করুন।";
         }
