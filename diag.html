@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>Diag</title>
+</head>
+<body>
+<h1>Diagnosis</h1>
+<pre id="out">running...</pre>
+<script src="assets/js/firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+(function () {
+  var lines = [];
+  function log(s) { lines.push(s); document.getElementById("out").textContent = lines.join("\n"); }
+  try {
+    log("configured=" + (typeof window.isFirebaseConfigured === "function" ? window.isFirebaseConfigured() : "no-fn"));
+    log("firebase-type=" + typeof firebase);
+    log("firestore-fn=" + (typeof firebase !== "undefined" ? typeof firebase.firestore : "n/a"));
+    if (typeof firebase !== "undefined") {
+      if (!firebase.apps || firebase.apps.length === 0) firebase.initializeApp(window.FIREBASE_CONFIG);
+      log("init=ok apps=" + firebase.apps.length);
+      firebase.firestore().collection("articles").where("published", "==", true).limit(40).get()
+        .then(function (snap) {
+          log("query=ok size=" + snap.size + " empty=" + snap.empty);
+          snap.forEach(function (d) {
+            var data = d.data();
+            log("doc id=" + d.id + " title=" + data.title + " published=" + data.published + "(" + typeof data.published + ") category=" + data.category);
+          });
+          log("DONE");
+        })
+        .catch(function (err) {
+          log("query=ERROR code=" + (err && err.code) + " message=" + (err && err.message));
+          log("DONE");
+        });
+    } else {
+      log("DONE-no-firebase");
+    }
+  } catch (e) {
+    log("EXCEPTION: " + (e && e.message));
+    log("DONE");
+  }
+})();
+</script>
+</body>
+</html>
