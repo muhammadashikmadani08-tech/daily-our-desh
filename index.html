@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Our Desh | দেশের সর্বশেষ সংবাদ</title>
+  <meta name="description" content="Daily Our Desh — দেশের সর্বশেষ সংবাদ। সত্য ও নিরপেক্ষ সংবাদ পরিবেশনে প্রতিশ্রুতিবদ্ধ।">
+  <!--
+    Google AdSense যাচাই কোড (PLACEHOLDER — এখনো কোনো বিজ্ঞাপন নেই):
+    AdSense অ্যাকাউন্ট অনুমোদিত হলে Google থেকে পাওয়া <script> কোডটি
+    এখানে বসাতে হবে। অনুমোদনের আগে এই মন্তব্যটি যেমন আছে তেমনই থাকবে।
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="topbar">
+      <div class="topbar-inner">
+        <span id="today-date"></span>
+        <span>ঢাকা, বাংলাদেশ</span>
+      </div>
+    </div>
+    <div class="brand">
+      <h1><a href="index.html">Daily Our Desh</a></h1>
+      <p>দেশের সর্বশেষ সংবাদ</p>
+    </div>
+    <nav class="main-nav" id="main-nav" aria-label="প্রধান ক্যাটাগরি"></nav>
+  </header>
+
+  <div class="ticker" aria-label="ব্রেকিং নিউজ">
+    <span class="ticker-label">ব্রেকিং</span>
+    <div class="ticker-viewport">
+      <div class="ticker-track" id="ticker-track"></div>
+    </div>
+  </div>
+
+  <main class="container">
+    <div class="sample-notice" id="sample-notice" hidden>
+      এই পাতায় এখন <strong>নমুনা খবর</strong> দেখানো হচ্ছে। Firebase কনফিগার করে আসল খবর প্রকাশ করলে নমুনাগুলো আর দেখাবে না।
+    </div>
+
+    <section id="hero" aria-label="প্রধান খবর"></section>
+
+    <!--
+      AdSense বিজ্ঞাপন স্লট (PLACEHOLDER — এখনো কোনো বিজ্ঞাপন নেই):
+      অনুমোদনের পর এখানে <ins class="adsbygoogle" ...></ins> বসাতে হবে।
+    -->
+
+    <section id="top5-section" aria-label="সর্বাধিক পঠিত">
+      <h2 class="section-title">সেরা ৫</h2>
+      <ol id="top5-list"></ol>
+    </section>
+
+    <div id="category-blocks"></div>
+
+    <section id="latest-section" aria-label="সর্বশেষ সংবাদ">
+      <h2 class="section-title">সর্বশেষ সংবাদ</h2>
+      <div id="filter-chips" role="group" aria-label="ক্যাটাগরি ফিল্টার"></div>
+      <div id="news-grid" class="grid"></div>
+    </section>
+
+    <!--
+      AdSense বিজ্ঞাপন স্লট (PLACEHOLDER — এখনো কোনো বিজ্ঞাপন নেই):
+      অনুমোদনের পর এখানে <ins class="adsbygoogle" ...></ins> বসাতে হবে।
+    -->
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <h2>Daily Our Desh</h2>
+      <p>দেশের সর্বশেষ সংবাদ — সত্য ও নিরপেক্ষ সংবাদ পরিবেশনে প্রতিশ্রুতিবদ্ধ।</p>
+      <nav class="footer-links">
+        <a href="about.html">আমাদের সম্পর্কে</a>
+        <a href="contact.html">যোগাযোগ</a>
+        <a href="privacy.html">গোপনীয়তা নীতি</a>
+        <a href="admin.html">অ্যাডমিন</a>
+      </nav>
+      <div class="footer-bottom">© <span id="footer-year"></span> Daily Our Desh। সর্বস্বত্ব সংরক্ষিত।</div>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById("footer-year").textContent = new Date().getFullYear();
+  </script>
+  <script src="assets/js/samples.js"></script>
+  <script src="assets/js/firebase-config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

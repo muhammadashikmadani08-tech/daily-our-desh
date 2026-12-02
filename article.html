@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>খবর | Daily Our Desh</title>
+  <meta name="description" content="Daily Our Desh — দেশের সর্বশেষ সংবাদ।">
+  <!--
+    Google AdSense যাচাই কোড (PLACEHOLDER — এখনো কোনো বিজ্ঞাপন নেই):
+    AdSense অ্যাকাউন্ট অনুমোদিত হলে Google থেকে পাওয়া <script> কোডটি
+    এখানে বসাতে হবে। অনুমোদনের আগে এই মন্তব্যটি যেমন আছে তেমনই থাকবে।
+  -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <h1><a href="index.html">Daily Our Desh</a></h1>
+      <p>দেশের সর্বশেষ সংবাদ</p>
+    </div>
+    <nav class="main-nav" aria-label="প্রধান ক্যাটাগরি">
+      <a href="index.html">প্রচ্ছদ</a>
+      <a href="about.html">আমাদের সম্পর্কে</a>
+      <a href="contact.html">যোগাযোগ</a>
+      <a href="privacy.html">গোপনীয়তা নীতি</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div id="article-not-found" class="info-box error" hidden>
+      দুঃখিত, খবরটি পাওয়া যায়নি। <a href="index.html">প্রচ্ছদে ফিরে যান</a>।
+    </div>
+
+    <article class="article" id="article-main">
+      <span class="cat-label" id="article-category"></span>
+      <h1 id="article-title"></h1>
+      <time class="card-date" id="article-date"></time>
+      <div id="article-image" style="margin-top:14px;"></div>
+      <p class="article-summary" id="article-summary"></p>
+
+      <!--
+        AdSense বিজ্ঞাপন স্লট (PLACEHOLDER — এখনো কোনো বিজ্ঞাপন নেই):
+        অনুমোদনের পর এখানে <ins class="adsbygoogle" ...></ins> বসাতে হবে।
+      -->
+
+      <div class="article-body" id="article-body"></div>
+
+      <!--
+        AdSense বিজ্ঞাপন স্লট (PLACEHOLDER — এখনো কোনো বিজ্ঞাপন নেই):
+        অনুমোদনের পর এখানে <ins class="adsbygoogle" ...></ins> বসাতে হবে।
+      -->
+
+      <div class="share-row" aria-label="শেয়ার করুন">
+        <span><strong>শেয়ার:</strong></span>
+        <a class="share-btn" id="share-fb" href="#" target="_blank" rel="noopener">ফেসবুক</a>
+        <a class="share-btn" id="share-x" href="#" target="_blank" rel="noopener">এক্স (টুইটার)</a>
+        <a class="share-btn" id="share-wa" href="#" target="_blank" rel="noopener">হোয়াটসঅ্যাপ</a>
+        <button class="share-btn" id="share-copy" type="button">লিংক কপি করুন</button>
+      </div>
+    </article>
+
+    <section id="related-section" aria-label="সম্পর্কিত খবর">
+      <h2 class="section-title">সম্পর্কিত খবর</h2>
+      <div id="related-grid" class="grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <h2>Daily Our Desh</h2>
+      <p>দেশের সর্বশেষ সংবাদ — সত্য ও নিরপেক্ষ সংবাদ পরিবেশনে প্রতিশ্রুতিবদ্ধ।</p>
+      <nav class="footer-links">
+        <a href="about.html">আমাদের সম্পর্কে</a>
+        <a href="contact.html">যোগাযোগ</a>
+        <a href="privacy.html">গোপনীয়তা নীতি</a>
+        <a href="admin.html">অ্যাডমিন</a>
+      </nav>
+      <div class="footer-bottom">© <span id="footer-year"></span> Daily Our Desh। সর্বস্বত্ব সংরক্ষিত।</div>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById("footer-year").textContent = new Date().getFullYear();
+  </script>
+  <script src="assets/js/samples.js"></script>
+  <script src="assets/js/firebase-config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/article.js"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>অ্যাডমিন | Daily Our Desh</title>
+  <meta name="description" content="Daily Our Desh অ্যাডমিন — খবর প্রকাশ করুন।">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <h1><a href="index.html">Daily Our Desh</a></h1>
+      <p>দেশের সর্বশেষ সংবাদ</p>
+    </div>
+    <nav class="main-nav" aria-label="প্রধান ক্যাটাগরি">
+      <a href="index.html">প্রচ্ছদ</a>
+      <a href="about.html">আমাদের সম্পর্কে</a>
+      <a href="contact.html">যোগাযোগ</a>
+      <a href="privacy.html">গোপনীয়তা নীতি</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="page">
+      <h1>অ্যাডমিন — খবর প্রকাশ</h1>
+
+      <div class="info-box" id="not-configured" hidden>
+        <strong>Firebase এখনো কনফিগার করা হয়নি।</strong><br>
+        খবর প্রকাশ করতে হলে প্রথমে Firebase Console থেকে এই প্রজেক্টের
+        কনফিগারেশন <code>assets/js/firebase-config.js</code> ফাইলে বসাতে হবে।
+        বিস্তারিত নির্দেশনা <code>README.md</code>-এ আছে।
+      </div>
+
+      <div id="auth-section">
+        <p id="auth-status">খবর প্রকাশ করতে Google দিয়ে সাইন-ইন করুন।</p>
+        <p id="user-info"></p>
+        <button class="btn" id="signin-btn" type="button">Google দিয়ে সাইন-ইন করুন</button>
+        <button class="btn btn-secondary" id="signout-btn" type="button">সাইন-আউট</button>
+      </div>
+
+      <div class="info-box error" id="denied" hidden>
+        এই ইমেইল দিয়ে খবর প্রকাশ করা যাবে না। শুধু অনুমোদিত অ্যাডমিন
+        ইমেইলগুলোই পোস্ট করতে পারে।
+      </div>
+
+      <div id="post-section" hidden>
+        <h2>নতুন খবর লিখুন</h2>
+        <form id="post-form">
+          <div class="form-field">
+            <label for="f-title">শিরোনাম</label>
+            <input id="f-title" type="text" required>
+          </div>
+          <div class="form-field">
+            <label for="f-category">ক্যাটাগরি</label>
+            <select id="f-category" required></select>
+          </div>
+          <div class="form-field">
+            <label for="f-summary">সারাংশ (২–৩ লাইন)</label>
+            <textarea id="f-summary" rows="3" required style="min-height:80px;"></textarea>
+          </div>
+          <div class="form-field">
+            <label for="f-body">পুরো লেখা (অনুচ্ছেদ আলাদা করতে ফাঁকা লাইন দিন)</label>
+            <textarea id="f-body" required></textarea>
+          </div>
+          <div class="form-field">
+            <label for="f-image">ছবির লিংক (ঐচ্ছিক — খালি রাখলে ক্যাটাগরির রঙিন বাক্স দেখাবে)</label>
+            <input id="f-image" type="url" placeholder="https://...">
+          </div>
+          <button class="btn" type="submit">প্রকাশ করুন</button>
+          <p class="status-text" id="form-status" role="status"></p>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <h2>Daily Our Desh</h2>
+      <p>দেশের সর্বশেষ সংবাদ — সত্য ও নিরপেক্ষ সংবাদ পরিবেশনে প্রতিশ্রুতিবদ্ধ।</p>
+      <nav class="footer-links">
+        <a href="about.html">আমাদের সম্পর্কে</a>
+        <a href="contact.html">যোগাযোগ</a>
+        <a href="privacy.html">গোপনীয়তা নীতি</a>
+        <a href="admin.html">অ্যাডমিন</a>
+      </nav>
+      <div class="footer-bottom">© <span id="footer-year"></span> Daily Our Desh। সর্বস্বত্ব সংরক্ষিত।</div>
+    </div>
+  </footer>
+
+  <script>
+    document.getElementById("footer-year").textContent = new Date().getFullYear();
+  </script>
+  <script src="assets/js/samples.js"></script>
+  <script src="assets/js/firebase-config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="assets/js/admin.js"></script>
+</body>
+</html>
