@@ -1,29 +1,16 @@
 /* ============================================================
-   Firebase কনফিগারেশন — PLACEHOLDER (আসল মান বসানো হয়নি)
-   ------------------------------------------------------------
-   এই ফাইলে কোনো আসল Firebase মান নেই। সাইট চালু করতে হলে
-   Firebase Console থেকে এই প্রজেক্টের ("Daily Our Desh")
-   ওয়েব অ্যাপের কনফিগারেশন এখানে বসাতে হবে।
-
-   যেভাবে মানগুলো পাবেন (বিস্তারিত README.md-এ):
-   1. https://console.firebase.google.com/ -এ যান
-   2. "Daily Our Desh" প্রজেক্টটি খুলুন
-   3. Project settings (গিয়ার আইকন) > General > "Your apps"
-   4. Web app (</>) যোগ করুন বা থাকলে সেটি খুলুন
-   5. সেখানে দেখানো firebaseConfig অবজেক্টের মানগুলো
-      নিচের প্রতিটি TODO_... জায়গায় হুবহু বসিয়ে দিন
-
-   যতক্ষণ TODO_... মানগুলো আছে, সাইটটি নমুনা খবর দেখাবে
-   এবং admin.html-এ "Firebase এখনো কনফিগার করা হয়নি"
-   নোটিশ দেখাবে। কোনো মান অনুমান করে বসাবেন না।
+   Firebase কনফিগারেশন — "Daily Our Desh" প্রজেক্ট
+   (Firebase Console > Project settings > Your apps > Web app
+   "daily-our-desh-web" থেকে নেওয়া মান। এগুলো ওয়েব ক্লায়েন্টের
+   পরিচিতি মান; সাইটের কোডে থাকার জন্যই এগুলো বানানো।)
    ============================================================ */
 window.FIREBASE_CONFIG = {
-  apiKey: "TODO_PASTE_API_KEY",
-  authDomain: "TODO_PASTE_AUTH_DOMAIN",
-  projectId: "TODO_PASTE_PROJECT_ID",
-  storageBucket: "TODO_PASTE_STORAGE_BUCKET",
-  messagingSenderId: "TODO_PASTE_MESSAGING_SENDER_ID",
-  appId: "TODO_PASTE_APP_ID"
+  apiKey: "AIzaSyAX8hnCcu9qWVwFfTlJe6WzMYIRv4EhXps",
+  authDomain: "daily-our-desh.firebaseapp.com",
+  projectId: "daily-our-desh",
+  storageBucket: "daily-our-desh.firebasestorage.app",
+  messagingSenderId: "799690853150",
+  appId: "1:799690853150:web:12a106991e1b185d7b170f"
 };
 
 /* কনফিগারেশন আসল মান দিয়ে ভরা হয়েছে কিনা পরীক্ষা করে। */
