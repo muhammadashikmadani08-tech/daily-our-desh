@@ -70,9 +70,20 @@
             <label for="f-image">ছবির লিংক (ঐচ্ছিক — খালি রাখলে ক্যাটাগরির রঙিন বাক্স দেখাবে)</label>
             <input id="f-image" type="url" placeholder="https://...">
           </div>
-          <button class="btn" type="submit">প্রকাশ করুন</button>
+          <div class="form-field">
+            <label for="f-tags">ট্যাগ (কমা দিয়ে আলাদা করুন, ঐচ্ছিক)</label>
+            <input id="f-tags" type="text" placeholder="ভোলা, AI, শিক্ষা">
+          </div>
+          <button class="btn" id="submit-btn" type="submit">প্রকাশ করুন</button>
+          <button class="btn btn-secondary" id="cancel-edit" type="button" hidden>বাতিল</button>
           <p class="status-text" id="form-status" role="status"></p>
         </form>
+
+        <div id="manage-section">
+          <h2>প্রকাশিত খবর</h2>
+          <p class="status-text" id="list-status" role="status"></p>
+          <div id="article-list"></div>
+        </div>
       </div>
     </div>
   </main>
