@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://muhammadashikmadani08-tech.github.io/daily-our-desh/sitemap.xml
