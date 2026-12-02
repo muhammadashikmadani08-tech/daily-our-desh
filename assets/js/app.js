@@ -1,0 +1,201 @@
+/* ============================================================
+   হোমপেজ — ব্রেকিং টিকার, হিরো খবর, ক্যাটাগরি ব্লক,
+   সেরা ৫ তালিকা, সর্বশেষ সংবাদের গ্রিড ও ক্যাটাগরি ফিল্টার।
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var BN_DIGITS = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+  var BN_MONTHS = [
+    "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
+    "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"
+  ];
+
+  function toBn(n) {
+    return String(n).replace(/[0-9]/g, function (d) { return BN_DIGITS[+d]; });
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function formatDate(date) {
+    return toBn(date.getDate()) + " " + BN_MONTHS[date.getMonth()] + ", " + toBn(date.getFullYear());
+  }
+
+  function formatRelative(date) {
+    var diff = Date.now() - date.getTime();
+    if (diff < 60 * 1000) return "এখনই";
+    var m = Math.floor(diff / (60 * 1000));
+    if (m < 60) return toBn(m) + " মিনিট আগে";
+    var h = Math.floor(m / 60);
+    if (h < 24) return toBn(h) + " ঘণ্টা আগে";
+    var d = Math.floor(h / 24);
+    if (d < 7) return toBn(d) + " দিন আগে";
+    return formatDate(date);
+  }
+
+  function articleUrl(a) {
+    return "article.html?id=" + encodeURIComponent(a.id);
+  }
+
+  function thumbHTML(a, sizeClass) {
+    if (a.imageUrl) {
+      return '<img class="thumb-img ' + sizeClass + '" src="' + esc(a.imageUrl) + '" alt="" loading="lazy">';
+    }
+    return '<div class="thumb-placeholder ' + sizeClass + '"><span>' + esc(a.category || "Daily Our Desh") + "</span></div>";
+  }
+
+  function cardHTML(a) {
+    return (
+      '<article class="news-card">' +
+      '<a href="' + articleUrl(a) + '">' + thumbHTML(a, "thumb-card") + "</a>" +
+      '<div class="card-body">' +
+      '<span class="cat-label">' + esc(a.category) + "</span>" +
+      '<h3><a href="' + articleUrl(a) + '">' + esc(a.title) + "</a></h3>" +
+      '<p class="card-summary">' + esc(a.summary) + "</p>" +
+      '<time class="card-date">' + esc(formatRelative(a.createdAt)) + "</time>" +
+      "</div></article>"
+    );
+  }
+
+  function renderTicker(articles) {
+    var track = document.getElementById("ticker-track");
+    if (!track) return;
+    var latest = articles.slice(0, 5);
+    var items = latest.map(function (a) {
+      return '<a class="ticker-item" href="' + articleUrl(a) + '">' + esc(a.title) + "</a>";
+    }).join('<span class="ticker-dot">•</span>');
+    /* নিরবচ্ছিন্ন স্ক্রলের জন্য একই কনটেন্ট দুইবার বসানো হয়। */
+    track.innerHTML = '<div class="ticker-set">' + items + '</div><div class="ticker-set" aria-hidden="true">' + items + "</div>";
+  }
+
+  function renderHero(a) {
+    var el = document.getElementById("hero");
+    if (!el || !a) return;
+    el.innerHTML =
+      '<article class="hero-card">' +
+      '<a href="' + articleUrl(a) + '">' + thumbHTML(a, "thumb-hero") + "</a>" +
+      '<div class="hero-body">' +
+      '<span class="cat-label">প্রধান খবর · ' + esc(a.category) + "</span>" +
+      '<h2><a href="' + articleUrl(a) + '">' + esc(a.title) + "</a></h2>" +
+      '<p class="hero-summary">' + esc(a.summary) + "</p>" +
+      '<time class="card-date">' + esc(formatRelative(a.createdAt)) + " · " + esc(formatDate(a.createdAt)) + "</time>" +
+      "</div></article>";
+  }
+
+  function renderTop5(articles) {
+    var el = document.getElementById("top5-list");
+    if (!el) return;
+    el.innerHTML = articles.slice(0, 5).map(function (a) {
+      return (
+        "<li>" +
+        '<a href="' + articleUrl(a) + '">' +
+        '<span class="top5-title">' + esc(a.title) + "</span>" +
+        '<span class="top5-meta">' + esc(a.category) + " · " + esc(formatRelative(a.createdAt)) + "</span>" +
+        "</a></li>"
+      );
+    }).join("");
+  }
+
+  function renderCategoryBlocks(articles) {
+    var wrap = document.getElementById("category-blocks");
+    if (!wrap) return;
+    var featured = ["জাতীয়", "রাজনীতি", "খেলা", "শিক্ষা"];
+    var html = "";
+    featured.forEach(function (cat) {
+      var items = articles.filter(function (a) { return a.category === cat; }).slice(0, 3);
+      if (!items.length) return;
+      html +=
+        '<section class="cat-block"><h2 class="section-title"><a href="index.html?cat=' +
+        encodeURIComponent(cat) + '">' + esc(cat) + "</a></h2>" +
+        items.map(function (a) {
+          return (
+            '<article class="block-item">' +
+            '<a href="' + articleUrl(a) + '">' + thumbHTML(a, "thumb-small") + "</a>" +
+            '<div><h3><a href="' + articleUrl(a) + '">' + esc(a.title) + "</a></h3>" +
+            '<time class="card-date">' + esc(formatRelative(a.createdAt)) + "</time></div>" +
+            "</article>"
+          );
+        }).join("") + "</section>";
+    });
+    wrap.innerHTML = html;
+  }
+
+  var allArticles = [];
+  var activeCat = "সবগুলো";
+
+  function renderGrid() {
+    var grid = document.getElementById("news-grid");
+    if (!grid) return;
+    var list = activeCat === "সবগুলো"
+      ? allArticles
+      : allArticles.filter(function (a) { return a.category === activeCat; });
+    grid.innerHTML = list.length
+      ? list.map(cardHTML).join("")
+      : '<p class="empty-note">এই ক্যাটাগরিতে এখন কোনো খবর নেই।</p>';
+    var chips = document.querySelectorAll(".filter-chip");
+    chips.forEach(function (chip) {
+      chip.classList.toggle("active", chip.getAttribute("data-cat") === activeCat);
+      chip.setAttribute("aria-pressed", chip.getAttribute("data-cat") === activeCat ? "true" : "false");
+    });
+  }
+
+  function renderChips() {
+    var wrap = document.getElementById("filter-chips");
+    if (!wrap) return;
+    var cats = ["সবগুলো"].concat(window.NEWS_CATEGORIES || []);
+    wrap.innerHTML = cats.map(function (cat) {
+      return '<button type="button" class="filter-chip" data-cat="' + esc(cat) + '">' + esc(cat) + "</button>";
+    }).join("");
+    wrap.addEventListener("click", function (e) {
+      var chip = e.target.closest(".filter-chip");
+      if (!chip) return;
+      activeCat = chip.getAttribute("data-cat");
+      renderGrid();
+    });
+  }
+
+  function renderNav() {
+    var nav = document.getElementById("main-nav");
+    if (!nav) return;
+    var cats = window.NEWS_CATEGORIES || [];
+    nav.innerHTML = '<a href="index.html">প্রচ্ছদ</a>' + cats.map(function (cat) {
+      return '<a href="index.html?cat=' + encodeURIComponent(cat) + '">' + esc(cat) + "</a>";
+    }).join("");
+  }
+
+  function readCatParam() {
+    try {
+      var cat = new URLSearchParams(window.location.search).get("cat");
+      if (cat && (window.NEWS_CATEGORIES || []).indexOf(cat) !== -1) activeCat = cat;
+    } catch (e) { /* ক্যাটাগরি প্যারামিটার না থাকলে সবগুলো দেখাবে */ }
+  }
+
+  document.addEventListener("DOMContentLoaded", async function () {
+    var dateEl = document.getElementById("today-date");
+    if (dateEl) {
+      var now = new Date();
+      var days = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
+      dateEl.textContent = days[now.getDay()] + ", " + formatDate(now);
+    }
+
+    renderNav();
+    renderChips();
+    readCatParam();
+
+    var result = await window.loadArticles();
+    allArticles = result.articles;
+
+    var notice = document.getElementById("sample-notice");
+    if (notice && result.source === "samples") notice.hidden = false;
+
+    renderTicker(allArticles);
+    renderHero(allArticles[0]);
+    renderTop5(allArticles);
+    renderCategoryBlocks(allArticles);
+    renderGrid();
+  });
+})();

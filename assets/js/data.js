@@ -1,0 +1,76 @@
+/* ============================================================
+   খবর লোড করা — Firestore (যদি কনফিগার করা থাকে),
+   না হলে নমুনা খবর (samples.js)।
+   ------------------------------------------------------------
+   loadArticles() সবসময় { articles, source } ফেরত দেয়,
+   যেখানে source "firestore" অথবা "samples"।
+   Firestore থেকে খবর না পাওয়া গেলে (কনফিগার হয়নি,
+   নেটওয়ার্ক সমস্যা, বা কোনো প্রকাশিত খবর নেই) পাতা
+   খালি না থেকে নমুনা খবর দেখায়।
+   ============================================================ */
+(function () {
+  "use strict";
+
+  function toDate(value) {
+    if (!value) return new Date(0);
+    if (typeof value.toDate === "function") return value.toDate();
+    var d = new Date(value);
+    return isNaN(d.getTime()) ? new Date(0) : d;
+  }
+
+  function normalize(id, data) {
+    var body = data.body;
+    if (typeof body === "string") body = [body];
+    if (!Array.isArray(body)) body = [];
+    return {
+      id: id,
+      title: data.title || "",
+      category: data.category || "",
+      summary: data.summary || "",
+      body: body,
+      imageUrl: data.imageUrl || "",
+      createdAt: toDate(data.createdAt)
+    };
+  }
+
+  function sampleArticles() {
+    return (window.SAMPLE_ARTICLES || []).map(function (a) {
+      return normalize(a.id, a);
+    });
+  }
+
+  window.loadArticles = async function () {
+    var configured = false;
+    try {
+      configured = typeof window.isFirebaseConfigured === "function" && window.isFirebaseConfigured();
+    } catch (e) {
+      configured = false;
+    }
+
+    if (configured && typeof firebase !== "undefined" && firebase.firestore) {
+      try {
+        if (!firebase.apps || firebase.apps.length === 0) {
+          firebase.initializeApp(window.FIREBASE_CONFIG);
+        }
+        var snap = await firebase
+          .firestore()
+          .collection("articles")
+          .where("published", "==", true)
+          .orderBy("createdAt", "desc")
+          .limit(40)
+          .get();
+        var list = [];
+        snap.forEach(function (doc) {
+          list.push(normalize(doc.id, doc.data()));
+        });
+        if (list.length > 0) {
+          return { articles: list, source: "firestore" };
+        }
+      } catch (err) {
+        console.warn("Firestore থেকে খবর লোড করা যায়নি, নমুনা খবর দেখানো হচ্ছে।", err);
+      }
+    }
+
+    return { articles: sampleArticles(), source: "samples" };
+  };
+})();
