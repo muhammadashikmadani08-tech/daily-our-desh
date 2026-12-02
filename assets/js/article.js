@@ -41,6 +41,25 @@
     return "article.html?id=" + encodeURIComponent(a.id);
   }
 
+  /* ভাঙা ছবি: লিংক খুলতে না পারলে ক্যাটাগরির রঙিন বাক্স দেখায়।
+     error ইভেন্ট bubble করে না, তাই capture পর্যায়ে একবারই শোনা হয়। */
+  document.addEventListener("error", function (e) {
+    var t = e.target;
+    if (!t || t.tagName !== "IMG" || !t.classList.contains("article-img")) return;
+    var holder = document.createElement("div");
+    holder.className = "thumb-placeholder thumb-hero";
+    var span = document.createElement("span");
+    span.textContent = t.getAttribute("data-cat") || "Daily Our Desh";
+    holder.appendChild(span);
+    var wrap = document.getElementById("article-image");
+    if (wrap) {
+      wrap.innerHTML = "";
+      wrap.appendChild(holder);
+    } else if (t.parentNode) {
+      t.parentNode.replaceChild(holder, t);
+    }
+  }, true);
+
   document.addEventListener("DOMContentLoaded", async function () {
     var id = "";
     try {
@@ -81,7 +100,7 @@
     var imgWrap = document.getElementById("article-image");
     if (imgWrap) {
       if (article.imageUrl) {
-        imgWrap.innerHTML = '<img src="' + esc(article.imageUrl) + '" alt="">';
+        imgWrap.innerHTML = '<img class="article-img" data-cat="' + esc(article.category || "Daily Our Desh") + '" src="' + esc(article.imageUrl) + '" alt="">';
       } else {
         imgWrap.innerHTML = '<div class="thumb-placeholder thumb-hero"><span>' + esc(article.category || "Daily Our Desh") + "</span></div>";
       }

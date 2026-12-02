@@ -59,6 +59,61 @@
     }
   }
 
+  /* ছবি ছোট করে JPEG data URL বানায়। লম্বা দিক maxSide পিক্সেলের বেশি
+     হলে অনুপাত ঠিক রেখে ছোট করা হয়। */
+  function drawCompressed(img, maxSide, quality) {
+    var w = img.naturalWidth || img.width;
+    var h = img.naturalHeight || img.height;
+    var scale = 1;
+    var longSide = Math.max(w, h);
+    if (longSide > maxSide) scale = maxSide / longSide;
+    var canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    var ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", quality);
+  }
+
+  /* ফোনের ছবি পড়ে ছোট JPEG data URL ফেরত দেয়। Firestore-এর ১ MiB
+     সীমার মধ্যে রাখতে data URL ৭০০,০০০ অক্ষরের বেশি হলে আরও ছোট
+     করে চেষ্টা করা হয়; তাতেও না হলে ছোট ছবি চাওয়া হয়। */
+  function compressImage(file) {
+    return new Promise(function (resolve, reject) {
+      var url = null;
+      try {
+        url = URL.createObjectURL(file);
+      } catch (e) {
+        reject(new Error("ছবিটি পড়া যায়নি। অন্য ছবি বেছে নিন।"));
+        return;
+      }
+      var img = new Image();
+      img.onload = function () {
+        var result = null;
+        try {
+          result = drawCompressed(img, 1200, 0.82);
+          if (result.length > 700000) {
+            result = drawCompressed(img, 800, 0.7);
+          }
+          if (result.length > 700000) {
+            throw new Error("ছবিটি অনেক বড়। আরও ছোট ছবি বেছে নিন।");
+          }
+        } catch (e) {
+          if (url) URL.revokeObjectURL(url);
+          reject(e instanceof Error ? e : new Error("ছবিটি ছোট করা যায়নি। অন্য ছবি বেছে নিন।"));
+          return;
+        }
+        if (url) URL.revokeObjectURL(url);
+        resolve(result);
+      };
+      img.onerror = function () {
+        if (url) URL.revokeObjectURL(url);
+        reject(new Error("ছবিটি খোলা যায়নি। অন্য ছবি বেছে নিন।"));
+      };
+      img.src = url;
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     var configured = false;
     try {
@@ -97,6 +152,55 @@
     var form = document.getElementById("post-form");
     var submitBtn = document.getElementById("submit-btn");
     var cancelBtn = document.getElementById("cancel-edit");
+    var fileInput = document.getElementById("f-image-file");
+    var previewImg = document.getElementById("f-image-preview");
+    var previewUrl = "";
+
+    /* বেছে নেওয়া ছবির ফাইল ও প্রিভিউ মুছে ফেলে। */
+    function clearImageFile() {
+      if (fileInput) fileInput.value = "";
+      if (previewImg) {
+        previewImg.hidden = true;
+        previewImg.removeAttribute("src");
+      }
+      if (previewUrl) {
+        try { URL.revokeObjectURL(previewUrl); } catch (e) { /* উপেক্ষা করুন */ }
+        previewUrl = "";
+      }
+    }
+
+    /* ফোন থেকে ছবি বেছে নিলে প্রিভিউ দেখায়; ছবি না হলে জানিয়ে দেয়। */
+    if (fileInput) {
+      fileInput.addEventListener("change", function () {
+        var file = fileInput.files && fileInput.files[0];
+        var status = document.getElementById("form-status");
+        if (previewUrl) {
+          try { URL.revokeObjectURL(previewUrl); } catch (e) { /* উপেক্ষা করুন */ }
+          previewUrl = "";
+        }
+        if (!file) {
+          if (previewImg) {
+            previewImg.hidden = true;
+            previewImg.removeAttribute("src");
+          }
+          return;
+        }
+        if (!file.type || file.type.indexOf("image/") !== 0) {
+          if (status) status.textContent = "শুধু ছবির ফাইল বেছে নিন (JPG, PNG ইত্যাদি)।";
+          fileInput.value = "";
+          if (previewImg) {
+            previewImg.hidden = true;
+            previewImg.removeAttribute("src");
+          }
+          return;
+        }
+        previewUrl = URL.createObjectURL(file);
+        if (previewImg) {
+          previewImg.src = previewUrl;
+          previewImg.hidden = false;
+        }
+      });
+    }
 
     /* ক্যাটাগরি ড্রপডাউন ভরুন। */
     var catSelect = document.getElementById("f-category");
@@ -112,12 +216,14 @@
     function exitEditMode() {
       editingId = "";
       if (form) form.reset();
+      clearImageFile();
       if (submitBtn) submitBtn.textContent = "প্রকাশ করুন";
       if (cancelBtn) cancelBtn.hidden = true;
     }
 
     function startEdit(article) {
       editingId = article.id;
+      clearImageFile();
       var titleEl = document.getElementById("f-title");
       if (titleEl) titleEl.value = article.title || "";
       if (catSelect) catSelect.value = article.category || "";
@@ -126,7 +232,9 @@
       var bodyEl = document.getElementById("f-body");
       if (bodyEl) bodyEl.value = (article.body || []).join("\n\n");
       var imageEl = document.getElementById("f-image");
-      if (imageEl) imageEl.value = article.imageUrl || "";
+      /* আগের ছবি data URL হলে (আপলোড করা ছবি) লিংকের ঘরে দেখানো হয় না —
+         ছবিটি ইতিমধ্যে সংরক্ষিত আছে; নতুন ছবি বেছে নিলে সেটি বদলে যাবে। */
+      if (imageEl) imageEl.value = (article.imageUrl && article.imageUrl.indexOf("data:") !== 0) ? article.imageUrl : "";
       var tagsEl = document.getElementById("f-tags");
       if (tagsEl) tagsEl.value = (article.tags || []).join(", ");
       if (submitBtn) submitBtn.textContent = "আপডেট করুন";
@@ -275,6 +383,19 @@
         }
         var body = bodyText.split(/\n\s*\n/).map(function (p) { return p.trim(); }).filter(Boolean);
 
+        /* ছবি বেছে নেওয়া থাকলে সেটাই ব্যবহৃত হবে (লিংকের চেয়ে অগ্রাধিকার);
+           না থাকলে লিংকের ঘরের মান ব্যবহৃত হবে। */
+        var chosenFile = fileInput && fileInput.files && fileInput.files[0];
+        if (chosenFile) {
+          if (status) status.textContent = "ছবি ছোট করা হচ্ছে...";
+          try {
+            imageUrl = await compressImage(chosenFile);
+          } catch (err) {
+            if (status) status.textContent = (err && err.message) ? err.message : "ছবিটি ছোট করা যায়নি। অন্য ছবি বেছে নিন।";
+            return;
+          }
+        }
+
         /* এডিট অবস্থা — আগের খবর আপডেট করুন, createdAt/published ছোঁয়া হবে না। */
         if (editingId) {
           if (status) status.textContent = "আপডেট করা হচ্ছে...";
@@ -310,6 +431,7 @@
           });
           if (status) status.textContent = "খবরটি প্রকাশ হয়েছে। হোমপেজে দেখতে পাতাটি রিফ্রেশ করুন।";
           form.reset();
+          clearImageFile();
           loadArticleList();
         } catch (err) {
           if (status) status.textContent = "প্রকাশ করা যায়নি: " + (err && err.message ? err.message : "অজানা ত্রুটি") + " — Firestore নিয়ম (rules) পরীক্ষা করুন।";

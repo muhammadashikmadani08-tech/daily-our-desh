@@ -43,10 +43,27 @@
 
   function thumbHTML(a, sizeClass) {
     if (a.imageUrl) {
-      return '<img class="thumb-img ' + sizeClass + '" src="' + esc(a.imageUrl) + '" alt="" loading="lazy">';
+      return '<img class="thumb-img ' + sizeClass + '" src="' + esc(a.imageUrl) + '" alt="" loading="lazy" data-cat="' + esc(a.category || "Daily Our Desh") + '">';
     }
     return '<div class="thumb-placeholder ' + sizeClass + '"><span>' + esc(a.category || "Daily Our Desh") + "</span></div>";
   }
+
+  /* ভাঙা ছবি: লিংক খুলতে না পারলে একই ক্যাটাগরির রঙিন বাক্স দেখায়।
+     error ইভেন্ট bubble করে না, তাই capture পর্যায়ে একবারই শোনা হয়। */
+  document.addEventListener("error", function (e) {
+    var t = e.target;
+    if (!t || t.tagName !== "IMG" || !t.classList.contains("thumb-img")) return;
+    var sizeClass = "";
+    ["thumb-hero", "thumb-card", "thumb-small"].forEach(function (c) {
+      if (t.classList.contains(c)) sizeClass = c;
+    });
+    var holder = document.createElement("div");
+    holder.className = "thumb-placeholder " + sizeClass;
+    var span = document.createElement("span");
+    span.textContent = t.getAttribute("data-cat") || "Daily Our Desh";
+    holder.appendChild(span);
+    if (t.parentNode) t.parentNode.replaceChild(holder, t);
+  }, true);
 
   function cardHTML(a) {
     return (
