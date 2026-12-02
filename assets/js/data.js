@@ -56,12 +56,19 @@
           .firestore()
           .collection("articles")
           .where("published", "==", true)
-          .orderBy("createdAt", "desc")
           .limit(40)
           .get();
         var list = [];
         snap.forEach(function (doc) {
           list.push(normalize(doc.id, doc.data()));
+        });
+        /* নতুন খবর আগে: createdAt অনুযায়ী নামিয়ে সাজানো।
+           orderBy() এখানে ব্যবহার করা হয়নি, কারণ published-এর
+           উপর শর্ত + createdAt-এর উপর সাজানো একসাথে করলে
+           Firestore-এ আলাদা composite index লাগে; index না
+           থাকলে query ব্যর্থ হয়ে নমুনা খবর দেখাতো। */
+        list.sort(function (a, b) {
+          return b.createdAt.getTime() - a.createdAt.getTime();
         });
         if (list.length > 0) {
           return { articles: list, source: "firestore" };
