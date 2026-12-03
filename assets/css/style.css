@@ -168,6 +168,8 @@ img { max-width: 100%; display: block; }
   opacity: 0.95;
 }
 .thumb-placeholder.thumb-small span { font-size: 0.8rem; }
+.thumb-top5 { aspect-ratio: 4 / 3; }
+.thumb-placeholder.thumb-top5 span { font-size: 0.9rem; }
 
 /* ---------- Labels / dates ---------- */
 .cat-label {
@@ -189,33 +191,19 @@ img { max-width: 100%; display: block; }
   padding-left: 10px;
   margin: 28px 0 14px;
 }
-#top5-section ol {
-  list-style: none;
-  counter-reset: top5;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--line);
+.top5-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 16px;
 }
-#top5-section li {
-  counter-increment: top5;
-  border-bottom: 1px solid var(--line);
-}
-#top5-section li a {
-  display: flex;
-  gap: 12px;
-  align-items: baseline;
-  padding: 12px 2px;
-}
-#top5-section li a::before {
-  content: counter(top5, bengali);
+.top5-card { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.top5-card-body { padding-top: 10px; }
+.top5-card-body h3 {
   font-family: "Noto Serif Bengali", serif;
-  font-size: 1.6rem;
-  font-weight: 800;
-  color: var(--red);
-  line-height: 1;
+  font-size: 1.05rem;
+  line-height: 1.45;
+  margin: 6px 0 4px;
 }
-.top5-title { font-weight: 600; display: block; }
-.top5-meta { color: var(--muted); font-size: 0.85rem; display: block; }
 
 .cat-block { margin-bottom: 8px; }
 .block-item {
@@ -382,6 +370,7 @@ img { max-width: 100%; display: block; }
 }
 @media (min-width: 960px) {
   .grid { grid-template-columns: 1fr 1fr 1fr; }
+  .top5-grid { grid-template-columns: repeat(4, 1fr); }
   .article h1 { font-size: 2.3rem; }
 }
 
