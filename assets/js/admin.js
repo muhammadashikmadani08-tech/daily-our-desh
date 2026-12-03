@@ -310,6 +310,49 @@
           });
         });
       });
+      /* প্রকাশিত মন্তব্য — অ্যাডমিন চাইলে মুছে ফেলতে পারে। */
+      var approvedWrap = document.getElementById("approved-comments");
+      if (approvedWrap) {
+        var jobs2 = articles.map(function (a) {
+          return db.collection("articles").doc(a.id).collection("comments").where("approved", "==", true).get().then(function (snap) {
+            var out = [];
+            snap.forEach(function (doc) {
+              var d = doc.data() || {};
+              out.push({ articleId: a.id, id: doc.id, name: d.name || "", text: d.text || "", createdAt: d.createdAt });
+            });
+            return out;
+          }).catch(function () { return []; });
+        });
+        Promise.all(jobs2).then(function (groups) {
+          var list = [];
+          groups.forEach(function (g) { g.forEach(function (c) { list.push(c); }); });
+          list.sort(function (a, b) { return toDate(b.createdAt).getTime() - toDate(a.createdAt).getTime(); });
+          if (!list.length) {
+            approvedWrap.innerHTML = '<p class="comment-empty">কোনো প্রকাশিত মন্তব্য নেই।</p>';
+            return;
+          }
+          approvedWrap.innerHTML = list.map(function (c) {
+            return '<div class="comment-review">' +
+              "<strong>" + esc(c.name) + "</strong>" +
+              '<span class="comment-meta">' + esc(titles[c.articleId] || "") + (formatListDate(c.createdAt) ? " · " + esc(formatListDate(c.createdAt)) : "") + "</span>" +
+              '<p class="comment-text">' + esc(c.text) + "</p>" +
+              '<div class="manage-actions">' +
+              '<button type="button" class="btn-small btn-danger" data-remove-approved="' + esc(c.articleId) + ":" + esc(c.id) + '">মুছুন</button>' +
+              "</div></div>";
+          }).join("");
+          approvedWrap.querySelectorAll("[data-remove-approved]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              if (!window.confirm("এই মন্তব্যটি মুছে ফেলতে চান?")) return;
+              var parts = btn.getAttribute("data-remove-approved").split(":");
+              db.collection("articles").doc(parts[0]).collection("comments").doc(parts[1]).delete().then(function () {
+                loadArticleList();
+              }).catch(function (err) {
+                if (status) status.textContent = "মোছা যায়নি: " + (err && err.message ? err.message : "অজানা ত্রুটি");
+              });
+            });
+          });
+        });
+      }
     }
 
     /* শেয়ার পেজের লিংক — ফেসবুক/হোয়াটসঅ্যাপে খবরের নিজের ছবিসহ
