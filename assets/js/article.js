@@ -153,6 +153,180 @@
       }).catch(function () { /* শেয়ার পেজ নেই — সাধারণ লিংকই থাকবে */ });
     }
 
+    /* ভিউ গণনা, লাইক ও মন্তব্য — শুধু Firestore থেকে আসা আসল
+       খবর হলে। নমুনা খবরে এই অংশ দেখানো হয় না। */
+    var likeRow = document.getElementById("like-row");
+    var commentsSection = document.getElementById("comments-section");
+    var isLive = result.source === "firestore" && typeof firebase !== "undefined" && !!firebase.firestore;
+    if (!isLive) {
+      if (likeRow) likeRow.hidden = true;
+      if (commentsSection) commentsSection.hidden = true;
+    } else {
+      var db = firebase.firestore();
+      var articleRef = db.collection("articles").doc(id);
+
+      /* ভিউ গণনা — প্রতি ব্রাউজারে একবার। */
+      try {
+        var viewedKey = "viewed_" + id;
+        if (!window.localStorage.getItem(viewedKey)) {
+          window.localStorage.setItem(viewedKey, "1");
+          db.collection("stats").doc(id).set(
+            { views: firebase.firestore.FieldValue.increment(1) },
+            { merge: true }
+          ).catch(function () { /* গণনা ব্যর্থ হলে চুপচাপ উপেক্ষা */ });
+        }
+      } catch (e) { /* localStorage না থাকলে গণনা বাদ */ }
+
+      /* লাইক/মন্তব্যের পরিচয়: বেনামি সাইন-ইন। কেউ সাইন-ইন করা
+         থাকলে (যেমন অ্যাডমিন) তাঁর সেশন বদলানো হয় না। */
+      function ensureUser() {
+        return new Promise(function (resolve, reject) {
+          try {
+            var auth = firebase.auth();
+            if (auth.currentUser) { resolve(auth.currentUser); return; }
+            var done = false;
+            var off = auth.onAuthStateChanged(function (user) {
+              if (user && !done) { done = true; off(); resolve(user); }
+            });
+            auth.signInAnonymously().catch(function (err) {
+              if (!done) { done = true; off(); reject(err); }
+            });
+          } catch (err) { reject(err); }
+        });
+      }
+
+      function toMs(value) {
+        if (!value) return 0;
+        if (typeof value.toDate === "function") return value.toDate().getTime();
+        var d = new Date(value);
+        return isNaN(d.getTime()) ? 0 : d.getTime();
+      }
+
+      /* লাইক */
+      var likeBtn = document.getElementById("like-btn");
+      var likeCountEl = document.getElementById("like-count");
+      var likesRef = articleRef.collection("likes");
+      var liked = false;
+      var likeBusy = false;
+
+      function paintLikeBtn() {
+        if (!likeBtn) return;
+        likeBtn.textContent = liked ? "👍 লাইক দিয়েছেন ✓" : "👍 লাইক করুন";
+        if (liked) likeBtn.classList.add("liked");
+        else likeBtn.classList.remove("liked");
+      }
+      function refreshLikeCount() {
+        var done = function (n) {
+          if (likeCountEl) likeCountEl.textContent = n + "টি লাইক";
+        };
+        try {
+          likesRef.count().get().then(function (snap) {
+            done(snap.data().count);
+          }).catch(function () {
+            likesRef.get().then(function (snap) { done(snap.size); }).catch(function () { done(0); });
+          });
+        } catch (e) {
+          likesRef.get().then(function (snap) { done(snap.size); }).catch(function () { done(0); });
+        }
+      }
+      function refreshLikedState(user) {
+        if (!user) return;
+        likesRef.doc(user.uid).get().then(function (doc) {
+          liked = doc.exists;
+          paintLikeBtn();
+        }).catch(function () { /* উপেক্ষা */ });
+      }
+      if (likeBtn) {
+        likeBtn.addEventListener("click", function () {
+          if (likeBusy) return;
+          likeBusy = true;
+          ensureUser().then(function (user) {
+            var docRef = likesRef.doc(user.uid);
+            var op = liked
+              ? docRef.delete()
+              : docRef.set({ createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+            return op.then(function () { liked = !liked; });
+          }).then(function () {
+            paintLikeBtn();
+            refreshLikeCount();
+          }).catch(function () {
+            var st = document.getElementById("comment-status");
+            if (st) st.textContent = "লাইক দেওয়া যায়নি। আবার চেষ্টা করুন।";
+          }).then(function () { likeBusy = false; });
+        });
+      }
+      refreshLikeCount();
+      try {
+        var authNow = firebase.auth();
+        if (authNow.currentUser) refreshLikedState(authNow.currentUser);
+        else authNow.onAuthStateChanged(function (u) { if (u) refreshLikedState(u); });
+      } catch (e) { /* উপেক্ষা */ }
+
+      /* মন্তব্য */
+      var commentForm = document.getElementById("comment-form");
+      var commentList = document.getElementById("comment-list");
+      var commentStatus = document.getElementById("comment-status");
+
+      function commentDate(value) {
+        var ms = toMs(value);
+        if (!ms) return "";
+        var d = new Date(ms);
+        return formatRelative(d) + " · " + formatDate(d);
+      }
+      function loadComments() {
+        if (!commentList) return;
+        articleRef.collection("comments").where("approved", "==", true).get().then(function (snap) {
+          var list = [];
+          snap.forEach(function (doc) {
+            var d = doc.data() || {};
+            list.push({ name: d.name || "", text: d.text || "", createdAt: d.createdAt });
+          });
+          /* নতুন মন্তব্য আগে — ক্লায়েন্ট-পক্ষে সাজানো, orderBy() নয়। */
+          list.sort(function (a, b) { return toMs(b.createdAt) - toMs(a.createdAt); });
+          if (!list.length) {
+            commentList.innerHTML = '<p class="comment-empty">এখনো কোনো মন্তব্য নেই। প্রথম মন্তব্য করুন।</p>';
+            return;
+          }
+          commentList.innerHTML = list.map(function (c) {
+            return '<div class="comment-item"><strong>' + esc(c.name) + "</strong>" +
+              '<span class="comment-meta">' + esc(commentDate(c.createdAt)) + "</span>" +
+              '<p class="comment-text">' + esc(c.text) + "</p></div>";
+          }).join("");
+        }).catch(function () {
+          if (commentList) commentList.innerHTML = "";
+        });
+      }
+      if (commentForm) {
+        commentForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var nameEl = document.getElementById("c-name");
+          var textEl = document.getElementById("c-text");
+          var name = nameEl.value.trim();
+          var text = textEl.value.trim();
+          if (!name || !text) {
+            if (commentStatus) commentStatus.textContent = "নাম ও মন্তব্য — দুটোই লিখুন।";
+            return;
+          }
+          if (commentStatus) commentStatus.textContent = "পাঠানো হচ্ছে...";
+          ensureUser().then(function (user) {
+            return articleRef.collection("comments").add({
+              name: name.slice(0, 50),
+              text: text.slice(0, 500),
+              approved: false,
+              uid: user.uid,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+          }).then(function () {
+            if (commentStatus) commentStatus.textContent = "মন্তব্য জমা হয়েছে। অনুমোদনের পর দেখাবে।";
+            commentForm.reset();
+          }).catch(function (err) {
+            if (commentStatus) commentStatus.textContent = "মন্তব্য পাঠানো যায়নি: " + (err && err.message ? err.message : "আবার চেষ্টা করুন।");
+          });
+        });
+      }
+      loadComments();
+    }
+
     /* সম্পর্কিত খবর — একই ক্যাটাগরির অন্য খবর, সর্বোচ্চ ৩টি। */
     var related = result.articles
       .filter(function (a) { return a.id !== article.id && a.category === article.category; })

@@ -244,6 +244,74 @@
       if (form) form.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
+    /* সংখ্যা বাংলা অঙ্কে দেখায় (না পারলে যেমন আছে তেমন)। */
+    function formatCount(n) {
+      try { return Number(n).toLocaleString("bn-BD"); } catch (e) { return String(n); }
+    }
+
+    /* অনুমোদনের অপেক্ষায় থাকা মন্তব্য — সব খবর থেকে এক জায়গায়। */
+    function loadPendingComments(articles) {
+      var wrap = document.getElementById("pending-comments");
+      var status = document.getElementById("comment-status");
+      if (!wrap) return;
+      if (status) status.textContent = "মন্তব্য লোড হচ্ছে...";
+      var titles = {};
+      articles.forEach(function (a) { titles[a.id] = a.title; });
+      var jobs = articles.map(function (a) {
+        return db.collection("articles").doc(a.id).collection("comments").where("approved", "==", false).get().then(function (snap) {
+          var out = [];
+          snap.forEach(function (doc) {
+            var d = doc.data() || {};
+            out.push({ articleId: a.id, id: doc.id, name: d.name || "", text: d.text || "", createdAt: d.createdAt });
+          });
+          return out;
+        }).catch(function () { return []; });
+      });
+      Promise.all(jobs).then(function (groups) {
+        var pending = [];
+        groups.forEach(function (g) { g.forEach(function (c) { pending.push(c); }); });
+        /* পুরনো মন্তব্য আগে — ক্লায়েন্ট-পক্ষে সাজানো, orderBy() নয়। */
+        pending.sort(function (a, b) { return toDate(a.createdAt).getTime() - toDate(b.createdAt).getTime(); });
+        if (!pending.length) {
+          wrap.innerHTML = "";
+          if (status) status.textContent = "যাচাইয়ের অপেক্ষায় কোনো মন্তব্য নেই।";
+          return;
+        }
+        if (status) status.textContent = "";
+        wrap.innerHTML = pending.map(function (c) {
+          return '<div class="comment-review">' +
+            "<strong>" + esc(c.name) + "</strong>" +
+            '<span class="comment-meta">' + esc(titles[c.articleId] || "") + (formatListDate(c.createdAt) ? " · " + esc(formatListDate(c.createdAt)) : "") + "</span>" +
+            '<p class="comment-text">' + esc(c.text) + "</p>" +
+            '<div class="manage-actions">' +
+            '<button type="button" class="btn-small" data-approve="' + esc(c.articleId) + ":" + esc(c.id) + '">অনুমোদন করুন</button>' +
+            '<button type="button" class="btn-small btn-danger" data-remove-comment="' + esc(c.articleId) + ":" + esc(c.id) + '">মুছুন</button>' +
+            "</div></div>";
+        }).join("");
+        wrap.querySelectorAll("[data-approve]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var parts = btn.getAttribute("data-approve").split(":");
+            db.collection("articles").doc(parts[0]).collection("comments").doc(parts[1]).update({ approved: true }).then(function () {
+              loadArticleList();
+            }).catch(function (err) {
+              if (status) status.textContent = "অনুমোদন করা যায়নি: " + (err && err.message ? err.message : "অজানা ত্রুটি");
+            });
+          });
+        });
+        wrap.querySelectorAll("[data-remove-comment]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            if (!window.confirm("এই মন্তব্যটি মুছে ফেলতে চান?")) return;
+            var parts = btn.getAttribute("data-remove-comment").split(":");
+            db.collection("articles").doc(parts[0]).collection("comments").doc(parts[1]).delete().then(function () {
+              loadArticleList();
+            }).catch(function (err) {
+              if (status) status.textContent = "মোছা যায়নি: " + (err && err.message ? err.message : "অজানা ত্রুটি");
+            });
+          });
+        });
+      });
+    }
+
     /* শেয়ার পেজের লিংক — ফেসবুক/হোয়াটসঅ্যাপে খবরের নিজের ছবিসহ
        প্রিভিউ দেখায়। শেয়ার পেজটি আলাদাভাবে তৈরি করতে হয়। */
     function sharePageUrl(id) {
@@ -305,6 +373,7 @@
         articles.sort(function (a, b) {
           return toDate(b.createdAt).getTime() - toDate(a.createdAt).getTime();
         });
+        loadPendingComments(articles);
         if (!articles.length) {
           listEl.innerHTML = "";
           if (listStatus) listStatus.textContent = "এখনো কোনো খবর প্রকাশ হয়নি।";
@@ -316,7 +385,7 @@
           return (
             '<div class="manage-row">' +
             '<div class="manage-info"><strong>' + esc(a.title) + "</strong>" +
-            '<span class="manage-meta">' + esc(a.category) + (dateText ? " · " + esc(dateText) : "") + "</span>" +
+            '<span class="manage-meta">' + esc(a.category) + (dateText ? " · " + esc(dateText) : "") + ' · <span data-views="' + esc(a.id) + '">👁 …</span></span>' +
             '<div class="share-line">' +
             '<button type="button" class="btn-small" data-share="' + esc(a.id) + '">শেয়ার লিংক কপি করুন</button>' +
             '<span class="share-badge missing" data-share-badge="' + esc(a.id) + '">যাচাই হচ্ছে…</span>' +
@@ -371,6 +440,16 @@
           }).catch(function () {
             badge.textContent = "যাচাই করা যায়নি";
             badge.className = "share-badge missing";
+          });
+        });
+        /* প্রতিটি খবরের দেখার সংখ্যা (শুধু অ্যাডমিন দেখে)। */
+        listEl.querySelectorAll("[data-views]").forEach(function (span) {
+          var id = span.getAttribute("data-views");
+          db.collection("stats").doc(id).get().then(function (doc) {
+            var n = (doc.exists && doc.data()) ? (doc.data().views || 0) : 0;
+            span.textContent = "👁 " + formatCount(n) + " বার দেখা হয়েছে";
+          }).catch(function () {
+            span.textContent = "👁 —";
           });
         });
       }).catch(function (err) {
