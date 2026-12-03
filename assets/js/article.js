@@ -66,6 +66,28 @@
       id = new URLSearchParams(window.location.search).get("id") || "";
     } catch (e) { id = ""; }
 
+    /* ক্যাশে থাকা খবর দিয়ে লেখাটা সঙ্গে সঙ্গে দেখানো — ছবি
+       তাজা খবর এলে বসবে। */
+    try {
+      var cachedList = window.getCachedArticles ? window.getCachedArticles() : null;
+      var cached = cachedList ? cachedList.filter(function (a) { return a.id === id; })[0] : null;
+      if (cached) {
+        document.title = cached.title + " | Daily Our Desh";
+        var cCat = document.getElementById("article-category");
+        if (cCat) cCat.textContent = cached.category;
+        var cTitle = document.getElementById("article-title");
+        if (cTitle) cTitle.textContent = cached.title;
+        var cDate = document.getElementById("article-date");
+        if (cDate) cDate.textContent = formatRelative(cached.createdAt) + " · " + formatDate(cached.createdAt);
+        var cSummary = document.getElementById("article-summary");
+        if (cSummary) cSummary.textContent = cached.summary;
+        var cBody = document.getElementById("article-body");
+        if (cBody && cached.body) {
+          cBody.innerHTML = cached.body.map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("");
+        }
+      }
+    } catch (e) { /* ক্যাশ না থাকলে তাজা খবরের অপেক্ষা */ }
+
     var result = await window.loadArticles();
     var article = result.articles.filter(function (a) { return a.id === id; })[0];
 

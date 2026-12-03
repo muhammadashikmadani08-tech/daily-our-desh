@@ -224,46 +224,71 @@
     var gridEl = document.getElementById("news-grid");
     if (gridEl) gridEl.innerHTML = '<p class="empty-note">খবর লোড হচ্ছে...</p>';
 
+    /* ক্যাশে থাকা খবর আগে দেখানো, তারপর তাজা খবর এনে মেলানো। */
+    function showResult(result) {
+      /* খবর লোড ব্যর্থ হলে নমুনা খবর দেখানো হয় না — ভুল বার্তা। */
+      if (result.source === "error") {
+        var titleEl = document.getElementById("latest-title");
+        if (titleEl) titleEl.textContent = "খবর লোড করা যায়নি";
+        var heroEl = document.getElementById("hero");
+        if (heroEl) heroEl.innerHTML = "";
+        var top5El = document.getElementById("top5-section");
+        if (top5El) top5El.hidden = true;
+        var blocksEl = document.getElementById("category-blocks");
+        if (blocksEl) blocksEl.innerHTML = "";
+        if (gridEl) {
+          gridEl.innerHTML = '<p class="empty-note">খবর লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে পাতাটি <a href="index.html">আবার লোড করুন</a>।</p>';
+        }
+        return;
+      }
+
+      allArticles = result.articles;
+
+      var notice = document.getElementById("sample-notice");
+      if (notice && result.source === "samples") notice.hidden = false;
+
+      renderTicker(allArticles);
+      renderHero(allArticles[0]);
+      renderTop5(allArticles);
+      renderCategoryBlocks(allArticles);
+      renderGrid();
+
+      /* অনুসন্ধান মোড: রেন্ডারের পরে হিরো/সেরা ৫/ক্যাটাগরি
+         ব্লক লুকিয়ে শুধু মিলে যাওয়া খবর দেখানো হয়। */
+      if (searchQuery) {
+        var heroSection = document.getElementById("hero");
+        if (heroSection) heroSection.innerHTML = "";
+        var top5Section = document.getElementById("top5-section");
+        if (top5Section) top5Section.hidden = true;
+        var catBlocks = document.getElementById("category-blocks");
+        if (catBlocks) catBlocks.innerHTML = "";
+        var latestTitle = document.getElementById("latest-title");
+        if (latestTitle) latestTitle.textContent = "অনুসন্ধানের ফলাফল";
+      }
+    }
+
+    function signature(list) {
+      return list.map(function (a) { return a.id + ":" + (a.imageUrl ? "1" : "0"); }).join("|");
+    }
+
+    var cachedList = null;
+    try { cachedList = window.getCachedArticles ? window.getCachedArticles() : null; } catch (e) { cachedList = null; }
+    var shownCached = false;
+    if (cachedList && cachedList.length) {
+      showResult({ articles: cachedList, source: "firestore" });
+      shownCached = true;
+    }
+
     var result = await window.loadArticles();
 
-    /* খবর লোড ব্যর্থ হলে নমুনা খবর দেখানো হয় না — ভুল বার্তা। */
     if (result.source === "error") {
-      var titleEl = document.getElementById("latest-title");
-      if (titleEl) titleEl.textContent = "খবর লোড করা যায়নি";
-      var heroEl = document.getElementById("hero");
-      if (heroEl) heroEl.innerHTML = "";
-      var top5El = document.getElementById("top5-section");
-      if (top5El) top5El.hidden = true;
-      var blocksEl = document.getElementById("category-blocks");
-      if (blocksEl) blocksEl.innerHTML = "";
-      if (gridEl) {
-        gridEl.innerHTML = '<p class="empty-note">খবর লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে পাতাটি <a href="index.html">আবার লোড করুন</a>।</p>';
-      }
+      if (!shownCached) showResult(result);
       return;
     }
 
-    allArticles = result.articles;
-
-    var notice = document.getElementById("sample-notice");
-    if (notice && result.source === "samples") notice.hidden = false;
-
-    renderTicker(allArticles);
-    renderHero(allArticles[0]);
-    renderTop5(allArticles);
-    renderCategoryBlocks(allArticles);
-    renderGrid();
-
-    /* অনুসন্ধান মোড: রেন্ডারের পরে হিরো/সেরা ৫/ক্যাটাগরি
-       ব্লক লুকিয়ে শুধু মিলে যাওয়া খবর দেখানো হয়। */
-    if (searchQuery) {
-      var heroSection = document.getElementById("hero");
-      if (heroSection) heroSection.innerHTML = "";
-      var top5Section = document.getElementById("top5-section");
-      if (top5Section) top5Section.hidden = true;
-      var catBlocks = document.getElementById("category-blocks");
-      if (catBlocks) catBlocks.innerHTML = "";
-      var latestTitle = document.getElementById("latest-title");
-      if (latestTitle) latestTitle.textContent = "অনুসন্ধানের ফলাফল";
-    }
+    if (window.setCachedArticles) window.setCachedArticles(result.articles);
+    /* ক্যাশের সঙ্গে তাজা তালিকা একই হলে আবার বসানোর দরকার নেই। */
+    if (shownCached && signature(cachedList) === signature(result.articles)) return;
+    showResult(result);
   });
 })();

@@ -49,6 +49,38 @@
     });
   }
 
+  /* সংরক্ষিত খবর (ক্যাশ) — লেখা ছাড়া ছবি ছাড়া, যাতে
+     দ্বিতীয়বার পাতা খুললে শিরোনাম সঙ্গে সঙ্গে দেখায়;
+     তাজা খবর এলে ছবিসহ আবার বসানো হয়। */
+  var CACHE_KEY = "desh_articles_v1";
+  window.getCachedArticles = function () {
+    try {
+      var raw = window.localStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      var arr = JSON.parse(raw);
+      if (!Array.isArray(arr) || !arr.length) return null;
+      return arr.map(function (a) {
+        a.createdAt = new Date(a.createdAt);
+        if (!Array.isArray(a.body)) a.body = [];
+        if (!Array.isArray(a.tags)) a.tags = [];
+        return a;
+      });
+    } catch (e) { return null; }
+  };
+  window.setCachedArticles = function (list) {
+    try {
+      var lite = list.map(function (a) {
+        return {
+          id: a.id, title: a.title, category: a.category,
+          summary: a.summary, body: a.body || [], imageUrl: "",
+          tags: a.tags || [],
+          createdAt: a.createdAt instanceof Date ? a.createdAt.toISOString() : a.createdAt
+        };
+      });
+      window.localStorage.setItem(CACHE_KEY, JSON.stringify(lite));
+    } catch (e) { /* জায়গা না থাকলে ক্যাশ বাদ */ }
+  };
+
   window.loadArticles = async function () {
     var configured = false;
     try {
@@ -71,7 +103,7 @@
             .firestore()
             .collection("articles")
             .where("published", "==", true)
-            .limit(40)
+            .limit(20)
             .get();
           var list = [];
           snap.forEach(function (doc) {
@@ -91,7 +123,7 @@
           /* দ্বিতীয় চেষ্টার আগে একটু থামা — ক্ষণিকের সমস্যা
              নিজে নিজে ঠিক হওয়ার সুযোগ দেওয়া। */
           if (attempt === 0) {
-            await new Promise(function (resolve) { setTimeout(resolve, 1200); });
+            await new Promise(function (resolve) { setTimeout(resolve, 600); });
           }
         }
       }
