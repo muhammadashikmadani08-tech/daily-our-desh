@@ -123,11 +123,11 @@ img { max-width: 100%; display: block; }
   background: var(--red);
   color: #fff;
   font-weight: 700;
-  padding: 8px 12px;
-  display: flex;
-  align-items: center;
+  padding: 8px 14px 8px 12px;
+  line-height: 1.5;
   white-space: nowrap;
   flex: 0 0 auto;
+  min-width: max-content;
   z-index: 1;
 }
 .ticker-viewport {
