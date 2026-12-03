@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'muhammadashikmadani08@gmail.com';
+    }
+    match /articles/{articleId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+      match /likes/{visitorId} {
+        allow get, list: if true;
+        allow create, delete: if request.auth != null && request.auth.uid == visitorId;
+      }
+      match /comments/{commentId} {
+        allow get: if resource.data.approved == true;
+        allow list: if isAdmin() || resource.data.approved == true;
+        allow create: if request.auth != null
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.approved == false
+          && request.resource.data.keys().hasOnly(['name', 'text', 'createdAt', 'approved', 'uid'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 50
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 500;
+        allow update, delete: if isAdmin();
+      }
+    }
+    match /stats/{articleId} {
+      allow get: if isAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['views'])
+        && request.resource.data.views == 1;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
+        && request.resource.data.views == resource.data.views + 1;
+    }
+  }
+}

@@ -84,6 +84,28 @@
         <a class="share-btn" id="share-wa" href="#" target="_blank" rel="noopener">হোয়াটসঅ্যাপ</a>
         <button class="share-btn" id="share-copy" type="button">লিংক কপি করুন</button>
       </div>
+
+      <div class="like-row" id="like-row" aria-label="লাইক">
+        <button class="like-btn" id="like-btn" type="button">👍 লাইক করুন</button>
+        <span class="like-count" id="like-count"></span>
+      </div>
+
+      <section class="comments" id="comments-section" aria-label="মন্তব্য">
+        <h2>মন্তব্য</h2>
+        <p class="status-text" id="comment-status" role="status"></p>
+        <form id="comment-form">
+          <div class="form-field">
+            <label for="c-name">আপনার নাম</label>
+            <input id="c-name" type="text" required maxlength="50" placeholder="নাম লিখুন">
+          </div>
+          <div class="form-field">
+            <label for="c-text">মন্তব্য লিখুন</label>
+            <textarea id="c-text" rows="3" required maxlength="500" placeholder="মন্তব্য লিখুন..."></textarea>
+          </div>
+          <button class="btn" id="comment-submit" type="submit">মন্তব্য পাঠান</button>
+        </form>
+        <div id="comment-list"></div>
+      </section>
     </article>
 
     <section id="related-section" aria-label="সম্পর্কিত খবর">
@@ -112,6 +134,7 @@
   <script src="assets/js/samples.js"></script>
   <script src="assets/js/firebase-config.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="assets/js/data.js"></script>
   <script src="assets/js/article.js"></script>
