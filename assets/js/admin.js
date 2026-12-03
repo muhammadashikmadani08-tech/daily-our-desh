@@ -530,6 +530,9 @@
     auth.onAuthStateChanged(function (user) {
       hide("denied");
       hide("post-section");
+      /* সাইন-ইন/সাইন-আউট বোতাম একসাথে দেখানো হয় না। */
+      if (signinBtn) signinBtn.hidden = !!user;
+      if (signoutBtn) signoutBtn.hidden = !user;
       if (!user) {
         exitEditMode();
         show("auth-section");

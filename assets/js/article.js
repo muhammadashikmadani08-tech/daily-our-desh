@@ -338,8 +338,12 @@
         if (relSection) relSection.hidden = true;
       } else {
         relWrap.innerHTML = related.map(function (a) {
+          var thumb = a.imageUrl
+            ? '<a href="' + articleUrl(a) + '"><img class="thumb-img thumb-card" src="' + esc(a.imageUrl) + '" alt="" loading="lazy"></a>'
+            : '<div class="thumb-placeholder thumb-card"><span>' + esc(a.category || "Daily Our Desh") + "</span></div>";
           return (
             '<article class="news-card">' +
+            thumb +
             '<div class="card-body">' +
             '<span class="cat-label">' + esc(a.category) + "</span>" +
             '<h3><a href="' + articleUrl(a) + '">' + esc(a.title) + "</a></h3>" +

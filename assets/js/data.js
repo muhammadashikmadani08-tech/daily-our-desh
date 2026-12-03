@@ -57,35 +57,46 @@
       configured = false;
     }
 
+    /* Firebase কনফিগার করা থাকলে নমুনা খবর কখনো দেখানো
+       হয় না — ক্ষণিকের নেটওয়ার্ক/লোড সমস্যায় পাঠক যাতে
+       ভুল করে নমুনা খবরকে আসল মনে না করে। */
     if (configured && typeof firebase !== "undefined" && firebase.firestore) {
-      try {
-        if (!firebase.apps || firebase.apps.length === 0) {
-          firebase.initializeApp(window.FIREBASE_CONFIG);
-        }
-        var snap = await firebase
-          .firestore()
-          .collection("articles")
-          .where("published", "==", true)
-          .limit(40)
-          .get();
-        var list = [];
-        snap.forEach(function (doc) {
-          list.push(normalize(doc.id, doc.data()));
-        });
-        /* নতুন খবর আগে: createdAt অনুযায়ী নামিয়ে সাজানো।
-           orderBy() এখানে ব্যবহার করা হয়নি, কারণ published-এর
-           উপর শর্ত + createdAt-এর উপর সাজানো একসাথে করলে
-           Firestore-এ আলাদা composite index লাগে; index না
-           থাকলে query ব্যর্থ হয়ে নমুনা খবর দেখাতো। */
-        list.sort(function (a, b) {
-          return b.createdAt.getTime() - a.createdAt.getTime();
-        });
-        if (list.length > 0) {
+      var lastErr = null;
+      for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+          if (!firebase.apps || firebase.apps.length === 0) {
+            firebase.initializeApp(window.FIREBASE_CONFIG);
+          }
+          var snap = await firebase
+            .firestore()
+            .collection("articles")
+            .where("published", "==", true)
+            .limit(40)
+            .get();
+          var list = [];
+          snap.forEach(function (doc) {
+            list.push(normalize(doc.id, doc.data()));
+          });
+          /* নতুন খবর আগে: createdAt অনুযায়ী নামিয়ে সাজানো।
+             orderBy() এখানে ব্যবহার করা হয়নি, কারণ published-এর
+             উপর শর্ত + createdAt-এর উপর সাজানো একসাথে করলে
+             Firestore-এ আলাদা composite index লাগে; index না
+             থাকলে query ব্যর্থ হয়ে নমুনা খবর দেখাতো। */
+          list.sort(function (a, b) {
+            return b.createdAt.getTime() - a.createdAt.getTime();
+          });
           return { articles: list, source: "firestore" };
+        } catch (err) {
+          lastErr = err;
+          /* দ্বিতীয় চেষ্টার আগে একটু থামা — ক্ষণিকের সমস্যা
+             নিজে নিজে ঠিক হওয়ার সুযোগ দেওয়া। */
+          if (attempt === 0) {
+            await new Promise(function (resolve) { setTimeout(resolve, 1200); });
+          }
         }
-      } catch (err) {
-        console.warn("Firestore থেকে খবর লোড করা যায়নি, নমুনা খবর দেখানো হচ্ছে।", err);
       }
+      console.warn("Firestore থেকে খবর লোড করা যায়নি।", lastErr);
+      return { articles: [], source: "error" };
     }
 
     return { articles: sampleArticles(), source: "samples" };

@@ -145,16 +145,29 @@
 
   var allArticles = [];
   var activeCat = "সবগুলো";
+  var searchQuery = "";
+
+  function matchesSearch(a) {
+    if (!searchQuery) return true;
+    var q = searchQuery.toLowerCase();
+    return (a.title + " " + a.summary + " " + a.category).toLowerCase().indexOf(q) !== -1;
+  }
 
   function renderGrid() {
     var grid = document.getElementById("news-grid");
     if (!grid) return;
-    var list = activeCat === "সবগুলো"
-      ? allArticles
-      : allArticles.filter(function (a) { return a.category === activeCat; });
-    grid.innerHTML = list.length
-      ? list.map(cardHTML).join("")
-      : '<p class="empty-note">এই ক্যাটাগরিতে এখন কোনো খবর নেই।</p>';
+    var list = allArticles.filter(function (a) {
+      return (activeCat === "সবগুলো" || a.category === activeCat) && matchesSearch(a);
+    });
+    if (list.length) {
+      grid.innerHTML = list.map(cardHTML).join("");
+    } else if (searchQuery) {
+      grid.innerHTML = '<p class="empty-note">“' + esc(searchQuery) + '” লিখে কোনো খবর পাওয়া যায়নি। অন্য শব্দ দিয়ে খুঁজে দেখুন।</p>';
+    } else if (activeCat !== "সবগুলো") {
+      grid.innerHTML = '<p class="empty-note">এই ক্যাটাগরিতে এখন কোনো খবর নেই।</p>';
+    } else {
+      grid.innerHTML = '<p class="empty-note">এখনো কোনো খবর প্রকাশ হয়নি।</p>';
+    }
     var chips = document.querySelectorAll(".filter-chip");
     chips.forEach(function (chip) {
       chip.classList.toggle("active", chip.getAttribute("data-cat") === activeCat);
@@ -188,9 +201,11 @@
 
   function readCatParam() {
     try {
-      var cat = new URLSearchParams(window.location.search).get("cat");
+      var params = new URLSearchParams(window.location.search);
+      var cat = params.get("cat");
       if (cat && (window.NEWS_CATEGORIES || []).indexOf(cat) !== -1) activeCat = cat;
-    } catch (e) { /* ক্যাটাগরি প্যারামিটার না থাকলে সবগুলো দেখাবে */ }
+      searchQuery = (params.get("q") || "").trim();
+    } catch (e) { /* প্যারামিটার না থাকলে সবগুলো দেখাবে */ }
   }
 
   document.addEventListener("DOMContentLoaded", async function () {
@@ -205,8 +220,42 @@
     renderChips();
     readCatParam();
 
+    /* লোড হওয়ার সময় খালি না দেখিয়ে বার্তা দেখানো। */
+    var gridEl = document.getElementById("news-grid");
+    if (gridEl) gridEl.innerHTML = '<p class="empty-note">খবর লোড হচ্ছে...</p>';
+
     var result = await window.loadArticles();
+
+    /* খবর লোড ব্যর্থ হলে নমুনা খবর দেখানো হয় না — ভুল বার্তা। */
+    if (result.source === "error") {
+      var titleEl = document.getElementById("latest-title");
+      if (titleEl) titleEl.textContent = "খবর লোড করা যায়নি";
+      var heroEl = document.getElementById("hero");
+      if (heroEl) heroEl.innerHTML = "";
+      var top5El = document.getElementById("top5-section");
+      if (top5El) top5El.hidden = true;
+      var blocksEl = document.getElementById("category-blocks");
+      if (blocksEl) blocksEl.innerHTML = "";
+      if (gridEl) {
+        gridEl.innerHTML = '<p class="empty-note">খবর লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে পাতাটি <a href="index.html">আবার লোড করুন</a>।</p>';
+      }
+      return;
+    }
+
     allArticles = result.articles;
+
+    /* অনুসন্ধান মোড: হিরো/সেরা ৫/ক্যাটাগরি ব্লক লুকিয়ে শুধু
+       মিলে যাওয়া খবর দেখানো হয়। */
+    if (searchQuery) {
+      var heroSection = document.getElementById("hero");
+      if (heroSection) heroSection.innerHTML = "";
+      var top5Section = document.getElementById("top5-section");
+      if (top5Section) top5Section.hidden = true;
+      var catBlocks = document.getElementById("category-blocks");
+      if (catBlocks) catBlocks.innerHTML = "";
+      var latestTitle = document.getElementById("latest-title");
+      if (latestTitle) latestTitle.textContent = "অনুসন্ধানের ফলাফল";
+    }
 
     var notice = document.getElementById("sample-notice");
     if (notice && result.source === "samples") notice.hidden = false;
