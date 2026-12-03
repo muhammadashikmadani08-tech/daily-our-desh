@@ -244,8 +244,17 @@
 
     allArticles = result.articles;
 
-    /* অনুসন্ধান মোড: হিরো/সেরা ৫/ক্যাটাগরি ব্লক লুকিয়ে শুধু
-       মিলে যাওয়া খবর দেখানো হয়। */
+    var notice = document.getElementById("sample-notice");
+    if (notice && result.source === "samples") notice.hidden = false;
+
+    renderTicker(allArticles);
+    renderHero(allArticles[0]);
+    renderTop5(allArticles);
+    renderCategoryBlocks(allArticles);
+    renderGrid();
+
+    /* অনুসন্ধান মোড: রেন্ডারের পরে হিরো/সেরা ৫/ক্যাটাগরি
+       ব্লক লুকিয়ে শুধু মিলে যাওয়া খবর দেখানো হয়। */
     if (searchQuery) {
       var heroSection = document.getElementById("hero");
       if (heroSection) heroSection.innerHTML = "";
@@ -256,14 +265,5 @@
       var latestTitle = document.getElementById("latest-title");
       if (latestTitle) latestTitle.textContent = "অনুসন্ধানের ফলাফল";
     }
-
-    var notice = document.getElementById("sample-notice");
-    if (notice && result.source === "samples") notice.hidden = false;
-
-    renderTicker(allArticles);
-    renderHero(allArticles[0]);
-    renderTop5(allArticles);
-    renderCategoryBlocks(allArticles);
-    renderGrid();
   });
 })();
