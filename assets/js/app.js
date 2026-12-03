@@ -21,6 +21,13 @@
     });
   }
 
+  /* ক্যাটাগরি তুলনা: "জাতীয়" (য + ়) আর "জাতীয" (শুধু য) দেখতে
+     একই হলেও আলাদা অক্ষর — ় (U+09BC) ফেলে দিয়ে মেলানো হয়,
+     যাতে ঠিকানা বা লেখার বানানভেদে ফিল্টার না ভাঙে। */
+  function normCat(s) {
+    return String(s == null ? "" : s).replace(/়/g, "").trim();
+  }
+
   function formatDate(date) {
     return toBn(date.getDate()) + " " + BN_MONTHS[date.getMonth()] + ", " + toBn(date.getFullYear());
   }
@@ -125,7 +132,7 @@
     var featured = ["জাতীয়", "রাজনীতি", "খেলা", "শিক্ষা"];
     var html = "";
     featured.forEach(function (cat) {
-      var items = articles.filter(function (a) { return a.category === cat; }).slice(0, 3);
+      var items = articles.filter(function (a) { return normCat(a.category) === normCat(cat); }).slice(0, 3);
       if (!items.length) return;
       html +=
         '<section class="cat-block"><h2 class="section-title"><a href="index.html?cat=' +
@@ -157,7 +164,7 @@
     var grid = document.getElementById("news-grid");
     if (!grid) return;
     var list = allArticles.filter(function (a) {
-      return (activeCat === "সবগুলো" || a.category === activeCat) && matchesSearch(a);
+      return (activeCat === "সবগুলো" || normCat(a.category) === normCat(activeCat)) && matchesSearch(a);
     });
     if (list.length) {
       grid.innerHTML = list.map(cardHTML).join("");
@@ -187,6 +194,7 @@
       if (!chip) return;
       activeCat = chip.getAttribute("data-cat");
       renderGrid();
+      applyListMode();
     });
   }
 
@@ -199,11 +207,36 @@
     }).join("");
   }
 
+  /* অনুসন্ধান বা ক্যাটাগরি বাছা থাকলে হিরো/সেরা ৫/ক্যাটাগরি
+     ব্লক লুকিয়ে শুধু মিলে যাওয়া খবরের তালিকা ওপরে দেখানো হয়;
+     "সবগুলো"-তে ফিরলে আবার সব দেখায়। লুকানো হয় display দিয়ে,
+     যাতে ফিরে এলে আবার রেন্ডার না করেই দেখানো যায়। */
+  function applyListMode() {
+    var filtered = !!searchQuery || activeCat !== "সবগুলো";
+    var heroSection = document.getElementById("hero");
+    if (heroSection) heroSection.style.display = filtered ? "none" : "";
+    var top5Section = document.getElementById("top5-section");
+    if (top5Section) top5Section.hidden = filtered;
+    var catBlocks = document.getElementById("category-blocks");
+    if (catBlocks) catBlocks.style.display = filtered ? "none" : "";
+    var latestTitle = document.getElementById("latest-title");
+    if (latestTitle) {
+      if (searchQuery) latestTitle.textContent = "অনুসন্ধানের ফলাফল";
+      else if (filtered) latestTitle.textContent = activeCat;
+      else latestTitle.textContent = "সর্বশেষ সংবাদ";
+    }
+  }
+
   function readCatParam() {
     try {
       var params = new URLSearchParams(window.location.search);
       var cat = params.get("cat");
-      if (cat && (window.NEWS_CATEGORIES || []).indexOf(cat) !== -1) activeCat = cat;
+      if (cat) {
+        var cats = window.NEWS_CATEGORIES || [];
+        var found = null;
+        cats.forEach(function (c) { if (normCat(c) === normCat(cat)) found = c; });
+        if (found) activeCat = found;
+      }
       searchQuery = (params.get("q") || "").trim();
     } catch (e) { /* প্যারামিটার না থাকলে সবগুলো দেখাবে */ }
   }
@@ -253,18 +286,9 @@
       renderCategoryBlocks(allArticles);
       renderGrid();
 
-      /* অনুসন্ধান মোড: রেন্ডারের পরে হিরো/সেরা ৫/ক্যাটাগরি
-         ব্লক লুকিয়ে শুধু মিলে যাওয়া খবর দেখানো হয়। */
-      if (searchQuery) {
-        var heroSection = document.getElementById("hero");
-        if (heroSection) heroSection.innerHTML = "";
-        var top5Section = document.getElementById("top5-section");
-        if (top5Section) top5Section.hidden = true;
-        var catBlocks = document.getElementById("category-blocks");
-        if (catBlocks) catBlocks.innerHTML = "";
-        var latestTitle = document.getElementById("latest-title");
-        if (latestTitle) latestTitle.textContent = "অনুসন্ধানের ফলাফল";
-      }
+      /* অনুসন্ধান/ক্যাটাগরি মোড: রেন্ডারের পরে হিরো/সেরা ৫/
+         ক্যাটাগরি ব্লক লুকিয়ে শুধু মিলে যাওয়া খবর দেখানো হয়। */
+      applyListMode();
     }
 
     function signature(list) {
