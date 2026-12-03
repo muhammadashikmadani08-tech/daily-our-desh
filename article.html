@@ -114,23 +114,34 @@
     </section>
   </main>
 
+  <div class="container">
+    <section class="categories-box" aria-label="বিভাগসমূহ">
+      <h2>বিভাগসমূহ</h2>
+      <div class="category-chips" id="category-chips"></div>
+    </section>
+  </div>
+
   <footer class="site-footer">
     <div class="footer-inner">
-      <h2>Daily Our Desh</h2>
-      <p>দেশের সর্বশেষ সংবাদ — সত্য ও নিরপেক্ষ সংবাদ পরিবেশনে প্রতিশ্রুতিবদ্ধ।</p>
-      <nav class="footer-links">
-        <a href="about.html">আমাদের সম্পর্কে</a>
-        <a href="contact.html">যোগাযোগ</a>
-        <a href="privacy.html">গোপনীয়তা নীতি</a>
-        <a href="admin.html">অ্যাডমিন</a>
-      </nav>
-      <div class="footer-bottom">© <span id="footer-year"></span> Daily Our Desh। সর্বস্বত্ব সংরক্ষিত।</div>
+      <p class="footer-editor-label">সম্পাদক ও প্রকাশক</p>
+      <p class="footer-editor-name" id="footer-editor-name">মুহাম্মদ আশিক মাদানী</p>
+      <hr class="footer-divider">
+      <p class="footer-office-label">অফিস</p>
+      <p class="footer-office" id="footer-office">দৌলতখান, ভোলা, বাংলাদেশ</p>
+      <p class="footer-contact">ফোন: <a id="footer-phone" href="tel:+8801613715797">+8801613715797</a></p>
+      <p class="footer-contact">ইমেইল: <a id="footer-email" href="mailto:info@dailyourbhola.com">info@dailyourbhola.com</a></p>
     </div>
+    <nav class="footer-links">
+      <a href="about.html">আমাদের সম্পর্কে</a>
+      <a href="contact.html">যোগাযোগ</a>
+      <a href="terms.html">শর্তাবলী</a>
+      <a href="privacy.html">গোপনীয়তা নীতি</a>
+      <a href="dmca.html">DMCA</a>
+    </nav>
+    <div class="footer-bottom">© <span id="footer-year"></span> Daily Our Desh। সর্বস্বত্ব সংরক্ষিত।</div>
   </footer>
 
-  <script>
-    document.getElementById("footer-year").textContent = new Date().getFullYear();
-  </script>
+  <script src="assets/js/footer.js"></script>
   <script src="assets/js/samples.js"></script>
   <script src="assets/js/firebase-config.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
