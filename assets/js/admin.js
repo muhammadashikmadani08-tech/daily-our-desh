@@ -300,7 +300,12 @@
         });
         wrap.querySelectorAll("[data-remove-comment]").forEach(function (btn) {
           btn.addEventListener("click", function () {
-            if (!window.confirm("এই মন্তব্যটি মুছে ফেলতে চান?")) return;
+            if (btn.getAttribute("data-confirm") !== "1") {
+              btn.setAttribute("data-confirm", "1");
+              btn.textContent = "নিশ্চিত মুছুন?";
+              setTimeout(function () { btn.removeAttribute("data-confirm"); btn.textContent = "মুছুন"; }, 4000);
+              return;
+            }
             var parts = btn.getAttribute("data-remove-comment").split(":");
             db.collection("articles").doc(parts[0]).collection("comments").doc(parts[1]).delete().then(function () {
               loadArticleList();
@@ -342,7 +347,12 @@
           }).join("");
           approvedWrap.querySelectorAll("[data-remove-approved]").forEach(function (btn) {
             btn.addEventListener("click", function () {
-              if (!window.confirm("এই মন্তব্যটি মুছে ফেলতে চান?")) return;
+              if (btn.getAttribute("data-confirm") !== "1") {
+                btn.setAttribute("data-confirm", "1");
+                btn.textContent = "নিশ্চিত মুছুন?";
+                setTimeout(function () { btn.removeAttribute("data-confirm"); btn.textContent = "মুছুন"; }, 4000);
+                return;
+              }
               var parts = btn.getAttribute("data-remove-approved").split(":");
               db.collection("articles").doc(parts[0]).collection("comments").doc(parts[1]).delete().then(function () {
                 loadArticleList();
