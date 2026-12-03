@@ -1,6 +1,6 @@
 /* ============================================================
    হোমপেজ — ব্রেকিং টিকার, হিরো খবর, ক্যাটাগরি ব্লক,
-   সেরা ৫ তালিকা, সর্বশেষ সংবাদের গ্রিড ও ক্যাটাগরি ফিল্টার।
+   সেরা ৫ ছবিসহ কার্ড, সর্বশেষ সংবাদের গ্রিড ও ক্যাটাগরি ফিল্টার।
    ============================================================ */
 (function () {
   "use strict";
@@ -54,7 +54,7 @@
     var t = e.target;
     if (!t || t.tagName !== "IMG" || !t.classList.contains("thumb-img")) return;
     var sizeClass = "";
-    ["thumb-hero", "thumb-card", "thumb-small"].forEach(function (c) {
+    ["thumb-hero", "thumb-card", "thumb-small", "thumb-top5"].forEach(function (c) {
       if (t.classList.contains(c)) sizeClass = c;
     });
     var holder = document.createElement("div");
@@ -106,13 +106,15 @@
   function renderTop5(articles) {
     var el = document.getElementById("top5-list");
     if (!el) return;
-    el.innerHTML = articles.slice(0, 5).map(function (a) {
+    el.innerHTML = articles.slice(0, 4).map(function (a) {
       return (
-        "<li>" +
-        '<a href="' + articleUrl(a) + '">' +
-        '<span class="top5-title">' + esc(a.title) + "</span>" +
-        '<span class="top5-meta">' + esc(a.category) + " · " + esc(formatRelative(a.createdAt)) + "</span>" +
-        "</a></li>"
+        '<article class="top5-card">' +
+        '<a href="' + articleUrl(a) + '">' + thumbHTML(a, "thumb-top5") + "</a>" +
+        '<div class="top5-card-body">' +
+        '<span class="cat-label">' + esc(a.category) + "</span>" +
+        '<h3><a href="' + articleUrl(a) + '">' + esc(a.title) + "</a></h3>" +
+        '<time class="card-date">' + esc(formatRelative(a.createdAt)) + "</time>" +
+        "</div></article>"
       );
     }).join("");
   }
