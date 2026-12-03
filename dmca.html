@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=2">
+  <link rel="stylesheet" href="assets/css/style.css?v=3">
 </head>
 <body>
   <header class="site-header">
@@ -22,6 +22,10 @@
       <a href="contact.html">যোগাযোগ</a>
       <a href="privacy.html">গোপনীয়তা নীতি</a>
     </nav>
+    <form class="site-search" role="search" action="index.html" method="get">
+      <input class="site-search-input" type="search" name="q" placeholder="খবর খুঁজুন..." aria-label="খবর খুঁজুন">
+      <button class="site-search-btn" type="submit">খুঁজুন</button>
+    </form>
   </header>
 
   <main class="container">
@@ -31,7 +35,7 @@
       <h2>অভিযোগে যা থাকতে হবে</h2>
       <p>১) অভিযোগ করা লেখা বা ছবির পাতার লিংক। ২) আপনার মূল কাজের বিবরণ ও প্রমাণ যে আপনিই এর অধিকারী। ৩) আপনার নাম ও যোগাযোগের ইমেইল।</p>
       <h2>কোথায় জানাবেন</h2>
-      <p>ফুটারে দেওয়া ইমেইলে অভিযোগ পাঠান, অথবা <a href="contact.html">যোগাযোগ পাতা</a> ব্যবহার করুন। অভিযোগ যাচাইয়ের পর প্রয়োজন হলে সংশ্লিষ্ট কনটেন্ট সরিয়ে ফেলা বা সংশোধন করা হবে।</p>
+      <p>ফুটারে দেওয়া ইমেইলে (<a href="mailto:info@dailyourbhola.com">info@dailyourbhola.com</a>) অভিযোগ পাঠান, অথবা <a href="contact.html">যোগাযোগ পাতা</a> ব্যবহার করুন। অভিযোগ যাচাইয়ের পর প্রয়োজন হলে সংশ্লিষ্ট কনটেন্ট সরিয়ে ফেলা বা সংশোধন করা হবে।</p>
       <h2>ভুল অভিযোগ</h2>
       <p>মিথ্যা অভিযোগ করবেন না। ভুল তথ্য দিয়ে অভিযোগ করলে তার দায় অভিযোগকারীর।</p>
     </div>
@@ -69,5 +73,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="assets/js/footer.js"></script>
+  <script src="assets/js/search.js"></script>
 </body>
 </html>

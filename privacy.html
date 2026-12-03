@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=2">
+  <link rel="stylesheet" href="assets/css/style.css?v=3">
 </head>
 <body>
   <header class="site-header">
@@ -22,6 +22,10 @@
       <a href="contact.html">যোগাযোগ</a>
       <a href="privacy.html">গোপনীয়তা নীতি</a>
     </nav>
+    <form class="site-search" role="search" action="index.html" method="get">
+      <input class="site-search-input" type="search" name="q" placeholder="খবর খুঁজুন..." aria-label="খবর খুঁজুন">
+      <button class="site-search-btn" type="submit">খুঁজুন</button>
+    </form>
   </header>
 
   <main class="container">
@@ -30,7 +34,7 @@
       <p>Daily Our Desh পাঠকদের গোপনীয়তাকে সম্মান করে। এই পাতায় বলা হয়েছে, এই সাইট ব্যবহারের সময় কী তথ্য সংগ্রহ হতে পারে এবং তা কীভাবে ব্যবহার করা হয়।</p>
 
       <h2>যেসব তথ্য সংগ্রহ হতে পারে</h2>
-      <p>খবর পড়ার জন্য কোনো অ্যাকাউন্ট খুলতে হয় না এবং নাম, ঠিকানা বা ফোন নম্বর চাওয়া হয় না। সাইটের কারিগরি পরিচালনার জন্য সাধারণ লগ তথ্য (যেমন ব্রাউজারের ধরন ও ভিজিটের সময়) হোস্টিং সেবা সংগ্রহ করতে পারে। অ্যাডমিন পাতায় সাইন-ইন করলে Google অ্যাকাউন্টের ইমেইল ঠিকানা শুধু অ্যাডমিন যাচাইয়ের কাজে ব্যবহৃত হয়।</p>
+      <p>খবর পড়ার জন্য কোনো অ্যাকাউন্ট খুলতে হয় না এবং নাম, ঠিকানা বা ফোন নম্বর চাওয়া হয় না। মন্তব্য করলে আপনার দেওয়া নাম ও মন্তব্যের লেখাটি সংরক্ষণ করা হয় এবং অনুমোদনের পর প্রকাশ করা হয়; লাইক ও পড়ার সংখ্যা শুধু গণনার কাজে ব্যবহৃত হয়। সাইটের কারিগরি পরিচালনার জন্য সাধারণ লগ তথ্য (যেমন ব্রাউজারের ধরন ও ভিজিটের সময়) হোস্টিং সেবা সংগ্রহ করতে পারে। অ্যাডমিন পাতায় সাইন-ইন করলে Google অ্যাকাউন্টের ইমেইল ঠিকানা শুধু অ্যাডমিন যাচাইয়ের কাজে ব্যবহৃত হয়।</p>
 
       <h2>কুকি ও বিজ্ঞাপন</h2>
       <p>তৃতীয় পক্ষের বিক্রেতারা, যাদের মধ্যে Google অন্তর্ভুক্ত, এই সাইটে বিজ্ঞাপন দেখানোর জন্য কুকি ব্যবহার করে। Google-সহ তৃতীয় পক্ষের বিক্রেতারা ব্যবহারকারীর আগের ভিজিটের ভিত্তিতে বিজ্ঞাপন দেখাতে কুকি ব্যবহার করে। ব্যবহারকারী চাইলে ব্রাউজারের সেটিংস থেকে কুকি বন্ধ করতে পারেন, অথবা Google-এর বিজ্ঞাপন সেটিংস থেকে ব্যক্তিগতকৃত বিজ্ঞাপন বন্ধ করতে পারেন। ভবিষ্যতে বিজ্ঞাপন চালু হলে এই অনুচ্ছেদের তথ্য হালনাগাদ করা হবে।</p>
@@ -75,5 +79,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="assets/js/footer.js"></script>
+  <script src="assets/js/search.js"></script>
 </body>
 </html>

@@ -42,7 +42,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=2">
+  <link rel="stylesheet" href="assets/css/style.css?v=3">
 </head>
 <body>
   <header class="site-header">
@@ -57,6 +57,10 @@
       <p>দেশের সর্বশেষ সংবাদ</p>
     </div>
     <nav class="main-nav" id="main-nav" aria-label="প্রধান ক্যাটাগরি"></nav>
+    <form class="site-search" role="search" action="index.html" method="get">
+      <input class="site-search-input" type="search" name="q" placeholder="খবর খুঁজুন..." aria-label="খবর খুঁজুন">
+      <button class="site-search-btn" type="submit">খুঁজুন</button>
+    </form>
   </header>
 
   <div class="ticker" aria-label="ব্রেকিং নিউজ">
@@ -86,7 +90,7 @@
     <div id="category-blocks"></div>
 
     <section id="latest-section" aria-label="সর্বশেষ সংবাদ">
-      <h2 class="section-title">সর্বশেষ সংবাদ</h2>
+      <h2 class="section-title" id="latest-title">সর্বশেষ সংবাদ</h2>
       <div id="filter-chips" role="group" aria-label="ক্যাটাগরি ফিল্টার"></div>
       <div id="news-grid" class="grid"></div>
     </section>
@@ -132,5 +136,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="assets/js/data.js"></script>
   <script src="assets/js/app.js"></script>
+  <script src="assets/js/search.js"></script>
 </body>
 </html>

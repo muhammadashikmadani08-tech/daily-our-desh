@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=2">
+  <link rel="stylesheet" href="assets/css/style.css?v=3">
 </head>
 <body>
   <header class="site-header">
@@ -22,14 +22,36 @@
       <a href="contact.html">যোগাযোগ</a>
       <a href="privacy.html">গোপনীয়তা নীতি</a>
     </nav>
+    <form class="site-search" role="search" action="index.html" method="get">
+      <input class="site-search-input" type="search" name="q" placeholder="খবর খুঁজুন..." aria-label="খবর খুঁজুন">
+      <button class="site-search-btn" type="submit">খুঁজুন</button>
+    </form>
   </header>
 
   <main class="container">
     <div class="page">
       <h1>যোগাযোগ</h1>
-      <p>খবরের তথ্য, মতামত বা সংশোধনের অনুরোধ জানাতে নিচের ইমেইলে লিখুন।</p>
-      <!-- TODO: সাইট চালুর আগে এখানে আসল যোগাযোগের ইমেইল ঠিকানা বসাতে হবে। -->
-      <p><strong>ইমেইল:</strong> <a href="mailto:contact@example.com">contact@example.com</a></p>
+      <p>খবরের তথ্য, মতামত বা সংশোধনের অনুরোধ জানাতে নিচের ফরমটি পূরণ করুন — জমা দিলে আপনার ইমেইল অ্যাপে বার্তাটি তৈরি হবে। অথবা সরাসরি এই ঠিকানায় লিখুন।</p>
+      <p><strong>ইমেইল:</strong> <a href="mailto:info@dailyourbhola.com">info@dailyourbhola.com</a></p>
+      <form id="contact-form">
+        <div class="form-field">
+          <label for="c-subject">বিষয়</label>
+          <input id="c-subject" type="text" required>
+        </div>
+        <div class="form-field">
+          <label for="c-message">বার্তা</label>
+          <textarea id="c-message" rows="5" required style="min-height:120px;"></textarea>
+        </div>
+        <button class="btn" type="submit">ইমেইলে পাঠান</button>
+      </form>
+      <script>
+        document.getElementById("contact-form").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var subject = document.getElementById("c-subject").value.trim();
+          var message = document.getElementById("c-message").value.trim();
+          window.location.href = "mailto:info@dailyourbhola.com?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(message);
+        });
+      </script>
       <p>ইমেইল পাঠানোর সময় খবরের শিরোনাম ও লিংক উল্লেখ করলে জবাব দিতে সুবিধা হয়।</p>
       <h2>সামাজিক মাধ্যম</h2>
       <p>আমাদের ফেসবুক পাতা চালু হলে এখানে তার লিংক যোগ করা হবে।</p>
@@ -68,5 +90,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="assets/js/footer.js"></script>
+  <script src="assets/js/search.js"></script>
 </body>
 </html>
