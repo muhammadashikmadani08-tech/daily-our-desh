@@ -542,6 +542,7 @@
       if (allowed) {
         show("post-section");
         loadArticleList();
+        loadFooterSettings();
       } else {
         exitEditMode();
         show("denied");
@@ -550,6 +551,49 @@
 
     if (cancelBtn) {
       cancelBtn.addEventListener("click", function () { exitEditMode(); });
+    }
+
+    /* ফুটার তথ্য — Firestore settings/site থেকে পড়ে ফরমে বসায়;
+       সংরক্ষণ করলে সব পাতার ফুটারে বদলে যায় (শুধু অ্যাডমিন)। */
+    function loadFooterSettings() {
+      var status = document.getElementById("footer-status");
+      db.collection("settings").doc("site").get().then(function (doc) {
+        var d = (doc.exists && doc.data()) || {};
+        var nameEl = document.getElementById("f-editor-name");
+        var officeEl = document.getElementById("f-office");
+        var phoneEl = document.getElementById("f-phone");
+        var emailEl = document.getElementById("f-email");
+        if (nameEl) nameEl.value = d.editorName || "মুহাম্মদ আশিক মাদানী";
+        if (officeEl) officeEl.value = d.office || "দৌলতখান, ভোলা, বাংলাদেশ";
+        if (phoneEl) phoneEl.value = d.phone || "+8801613715797";
+        if (emailEl) emailEl.value = d.email || "info@dailyourbhola.com";
+      }).catch(function (err) {
+        if (status) status.textContent = "ফুটার তথ্য লোড করা যায়নি: " + (err && err.message ? err.message : "অজানা ত্রুটি");
+      });
+    }
+
+    var footerForm = document.getElementById("footer-form");
+    if (footerForm) {
+      footerForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var status = document.getElementById("footer-status");
+        var data = {
+          editorName: (document.getElementById("f-editor-name").value || "").trim(),
+          office: (document.getElementById("f-office").value || "").trim(),
+          phone: (document.getElementById("f-phone").value || "").trim(),
+          email: (document.getElementById("f-email").value || "").trim()
+        };
+        if (!data.editorName || !data.office || !data.phone || !data.email) {
+          if (status) status.textContent = "সবগুলো ঘর পূরণ করুন।";
+          return;
+        }
+        if (status) status.textContent = "সংরক্ষণ করা হচ্ছে...";
+        db.collection("settings").doc("site").set(data, { merge: true }).then(function () {
+          if (status) status.textContent = "ফুটার তথ্য সংরক্ষণ হয়েছে।";
+        }).catch(function (err) {
+          if (status) status.textContent = "সংরক্ষণ করা যায়নি: " + (err && err.message ? err.message : "অজানা ত্রুটি") + " — Firestore নিয়ম (rules) পরীক্ষা করুন।";
+        });
+      });
     }
 
     /* খবর প্রকাশ / আপডেটের ফরম। */
