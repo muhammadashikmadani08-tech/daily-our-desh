@@ -116,27 +116,41 @@
       }).join("");
     }
 
-    /* শেয়ার লিংক */
+    /* শেয়ার লিংক — শেয়ার পেজ থাকলে ছবিসহ প্রিভিউ দেখায়।
+       শেয়ার পেজ না থাকলে সাধারণ খবরের লিংকই ব্যবহৃত হয়। */
     var pageUrl = window.location.href;
-    var shareLinks = {
-      "share-fb": "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(pageUrl),
-      "share-x": "https://twitter.com/intent/tweet?text=" + encodeURIComponent(article.title) + "&url=" + encodeURIComponent(pageUrl),
-      "share-wa": "https://wa.me/?text=" + encodeURIComponent(article.title + " " + pageUrl)
-    };
-    Object.keys(shareLinks).forEach(function (key) {
-      var el = document.getElementById(key);
-      if (el) el.href = shareLinks[key];
-    });
+    var sharePageUrl = "";
+    if (window.location.origin && window.location.origin.indexOf("http") === 0) {
+      sharePageUrl = window.location.origin + "/share/" + encodeURIComponent(id) + ".html";
+    }
     var copyBtn = document.getElementById("share-copy");
-    if (copyBtn) {
-      copyBtn.addEventListener("click", function () {
-        var done = function () { copyBtn.textContent = "লিংক কপি হয়েছে"; };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(pageUrl).then(done, done);
-        } else {
-          done();
-        }
+    function wireShare(url, isSharePage) {
+      var shareLinks = {
+        "share-fb": "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url),
+        "share-x": "https://twitter.com/intent/tweet?text=" + encodeURIComponent(article.title) + "&url=" + encodeURIComponent(url),
+        "share-wa": "https://wa.me/?text=" + encodeURIComponent(article.title + " " + url)
+      };
+      Object.keys(shareLinks).forEach(function (key) {
+        var el = document.getElementById(key);
+        if (el) el.href = shareLinks[key];
       });
+      if (copyBtn) {
+        copyBtn.textContent = isSharePage ? "শেয়ার লিংক কপি করুন" : "লিংক কপি করুন";
+        copyBtn.onclick = function () {
+          var done = function () { copyBtn.textContent = "কপি হয়েছে ✓"; };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(done, done);
+          } else {
+            done();
+          }
+        };
+      }
+    }
+    wireShare(pageUrl, false);
+    if (sharePageUrl && window.fetch) {
+      fetch(sharePageUrl, { method: "HEAD", cache: "no-store" }).then(function (res) {
+        if (res.ok) wireShare(sharePageUrl, true);
+      }).catch(function () { /* শেয়ার পেজ নেই — সাধারণ লিংকই থাকবে */ });
     }
 
     /* সম্পর্কিত খবর — একই ক্যাটাগরির অন্য খবর, সর্বোচ্চ ৩টি। */

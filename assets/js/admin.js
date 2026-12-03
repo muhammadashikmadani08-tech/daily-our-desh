@@ -244,6 +244,32 @@
       if (form) form.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
+    /* শেয়ার পেজের লিংক — ফেসবুক/হোয়াটসঅ্যাপে খবরের নিজের ছবিসহ
+       প্রিভিউ দেখায়। শেয়ার পেজটি আলাদাভাবে তৈরি করতে হয়। */
+    function sharePageUrl(id) {
+      return window.location.origin + "/share/" + encodeURIComponent(id) + ".html";
+    }
+
+    /* পুরনো ব্রাউজারের জন্য ক্লিপবোর্ড ফলব্যাক। */
+    function fallbackCopy(text) {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      try { ta.select(); document.execCommand("copy"); } catch (e) { /* উপেক্ষা করুন */ }
+      document.body.removeChild(ta);
+    }
+
+    function copyText(text, done) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+      } else {
+        fallbackCopy(text);
+        done();
+      }
+    }
+
     /* প্রকাশিত খবরের তালিকা — এডিট ও ডিলিট বোতামসহ। */
     function loadArticleList() {
       var listEl = document.getElementById("article-list");
@@ -290,7 +316,11 @@
           return (
             '<div class="manage-row">' +
             '<div class="manage-info"><strong>' + esc(a.title) + "</strong>" +
-            '<span class="manage-meta">' + esc(a.category) + (dateText ? " · " + esc(dateText) : "") + "</span></div>" +
+            '<span class="manage-meta">' + esc(a.category) + (dateText ? " · " + esc(dateText) : "") + "</span>" +
+            '<div class="share-line">' +
+            '<button type="button" class="btn-small" data-share="' + esc(a.id) + '">শেয়ার লিংক কপি করুন</button>' +
+            '<span class="share-badge missing" data-share-badge="' + esc(a.id) + '">যাচাই হচ্ছে…</span>' +
+            "</div></div>" +
             '<div class="manage-actions">' +
             '<button type="button" class="btn-small" data-edit="' + esc(a.id) + '">এডিট</button>' +
             '<button type="button" class="btn-small btn-danger" data-delete="' + esc(a.id) + '">ডিলিট</button>' +
@@ -315,6 +345,32 @@
             }).catch(function (err) {
               if (listStatus) listStatus.textContent = "মুছে ফেলা যায়নি: " + (err && err.message ? err.message : "অজানা ত্রুটি");
             });
+          });
+        });
+        listEl.querySelectorAll("[data-share]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-share");
+            var old = btn.textContent;
+            copyText(sharePageUrl(id), function () {
+              btn.textContent = "কপি হয়েছে ✓";
+              setTimeout(function () { btn.textContent = old; }, 2000);
+            });
+          });
+        });
+        /* প্রতিটি খবরের শেয়ার পেজ আছে কি না যাচাই করে ব্যাজ দেখায়। */
+        listEl.querySelectorAll("[data-share-badge]").forEach(function (badge) {
+          var id = badge.getAttribute("data-share-badge");
+          fetch(sharePageUrl(id), { method: "HEAD", cache: "no-store" }).then(function (res) {
+            if (res.ok) {
+              badge.textContent = "শেয়ার পেজ তৈরি আছে";
+              badge.className = "share-badge ready";
+            } else {
+              badge.textContent = "শেয়ার পেজ তৈরি হয়নি";
+              badge.className = "share-badge missing";
+            }
+          }).catch(function () {
+            badge.textContent = "যাচাই করা যায়নি";
+            badge.className = "share-badge missing";
           });
         });
       }).catch(function (err) {
@@ -429,7 +485,7 @@
             createdAt: firebase.firestore.FieldValue.serverTimestamp(),
             published: true
           });
-          if (status) status.textContent = "খবরটি প্রকাশ হয়েছে। হোমপেজে দেখতে পাতাটি রিফ্রেশ করুন।";
+          if (status) status.textContent = "খবরটি প্রকাশ হয়েছে। নিচের তালিকা থেকে শেয়ার লিংক কপি করতে পারবেন।";
           form.reset();
           clearImageFile();
           loadArticleList();
